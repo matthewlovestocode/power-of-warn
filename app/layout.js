@@ -28,7 +28,7 @@ export default function RootLayout({ children }) {
         <footer>
           <p>{DISCLAIMER}</p>
           <p>
-            Support nurses: <a href={CNA_URL} target="_blank" rel="noopener noreferrer">calnurses.org</a>
+            Support nurses: <a href={CNA_URL} target="_blank" rel="noopener noreferrer">California Nurses Association</a>
           </p>
         </footer>
       </body>

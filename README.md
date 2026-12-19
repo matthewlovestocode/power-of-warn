@@ -1,6 +1,6 @@
 # The Power of Warn
 
-A satirical cartoon series inspired by the [California Nurses Association](https://www.calnurses.org).
+A satirical cartoon series inspired by the [California Nurses Association](https://www.nationalnursesunited.org/california-nurses-association).
 Independent editorial cartoons; not produced or endorsed by the California Nurses Association or Sutter Health.
 
 Built with Next.js as a static export, so it runs on Render's free static hosting.
