@@ -147,7 +147,7 @@ export default function Story({ f }) {
             investment income in {f.taxYear}.
           </p>
           <p>That alone would cover <strong>{num(investment.nurses)} nurses</strong> for a year.</p>
-          {mode === '3d' && <p className="fine">Each brick is $100,000. The gold stack beside the pile is the CEO’s {mil(ceo.total)}, for scale.</p>}
+          {mode === '3d' && <p className="fine">Each bundle of cash is $100,000. The gold stack beside the pile is the CEO’s {mil(ceo.total)}, for scale.</p>}
           {staticMode && <Dots n={investment.nurses} label={`${investment.nurses} dots, one per nurse`} />}
           <Src s={investment.source} />
         </div>

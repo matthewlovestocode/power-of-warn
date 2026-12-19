@@ -1,7 +1,7 @@
 'use client';
 // 3D backdrop for the "What would it buy?" story. Beats are stacked down the y axis, one every GAP units;
 // the camera follows scroll progress (a ref from Story, so scrolling never re-renders React).
-// Scale: one brick = $100,000; one figure = one nurse-year. The nurse is a Blender model; other shapes are still simple.
+// Scale: one bundle = $100,000; one figure = one nurse-year. Nurses and bundles are Blender models; other shapes are still simple.
 import { Suspense, useLayoutEffect, useMemo, useRef } from 'react';
 import { Canvas, useFrame, useLoader, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
@@ -56,17 +56,39 @@ function gridLayout(n, cols, spacing) {
 
 // ---------- pieces ----------
 
-function Bricks({ positions, color, gradient }) {
-  const ref = useRef();
+// $100,000 cash bundles, modelled in Blender (art/build_bundle.py -> public/models/bundle.glb). The bills carry
+// only light and dark shading, so `color` (or a material passed back through `matRef`) decides green or gold.
+function useBundleParts() {
+  const gltf = useLoader(GLTFLoader, '/models/bundle.glb');
+  return useMemo(() => ({
+    bills: gltf.scene.getObjectByName('Bundle_bills').geometry,
+    band: gltf.scene.getObjectByName('Bundle_band').geometry,
+  }), [gltf]);
+}
+
+function Bricks({ positions, color, gradient, matRef }) {
+  const parts = useBundleParts();
+  const ink = useInk();
+  const refs = useRef([]);
   useLayoutEffect(() => {
-    positions.forEach(([x, y, z], i) => place(ref.current, i, x, y, z));
-    ref.current.instanceMatrix.needsUpdate = true;
+    refs.current.forEach(m => {
+      if (!m) return;
+      positions.forEach(([x, y, z], i) => place(m, i, x, y, z));
+      m.instanceMatrix.needsUpdate = true;
+      m.computeBoundingSphere();
+    });
   }, [positions]);
+  const set = k => el => { refs.current[k] = el; };
   return (
-    <instancedMesh ref={ref} args={[null, null, positions.length]}>
-      <boxGeometry args={[1.5, 0.36, 0.8]} />
-      <meshToonMaterial color={color} gradientMap={gradient} />
-    </instancedMesh>
+    <>
+      <instancedMesh ref={set(0)} args={[parts.bills, null, positions.length]}>
+        <meshToonMaterial ref={matRef} color={color} gradientMap={gradient} vertexColors />
+      </instancedMesh>
+      <instancedMesh ref={set(1)} args={[parts.band, null, positions.length]}>
+        <meshToonMaterial color="#ffffff" gradientMap={gradient} vertexColors />
+      </instancedMesh>
+      <instancedMesh ref={set(2)} args={[parts.bills, ink, positions.length]} />
+    </>
   );
 }
 
@@ -90,23 +112,9 @@ function CeoPile({ total, bonus, progress, gradient }) {
     <group position={[0, by(1), 0]}>
       <Bricks positions={base} color={C.bill} gradient={gradient} />
       <group ref={lift}>
-        <TopBricks positions={top} matRef={mat} gradient={gradient} />
+        <Bricks positions={top} color={C.bill} matRef={mat} gradient={gradient} />
       </group>
     </group>
-  );
-}
-
-function TopBricks({ positions, matRef, gradient }) {
-  const ref = useRef();
-  useLayoutEffect(() => {
-    positions.forEach(([x, y, z], i) => place(ref.current, i, x, y, z));
-    ref.current.instanceMatrix.needsUpdate = true;
-  }, [positions]);
-  return (
-    <instancedMesh ref={ref} args={[null, null, positions.length]}>
-      <boxGeometry args={[1.5, 0.36, 0.8]} />
-      <meshToonMaterial ref={matRef} color={C.bill} gradientMap={gradient} />
-    </instancedMesh>
   );
 }
 
@@ -546,13 +554,17 @@ function World({ progress, f }) {
       <FloatingBills />
 
       <Hospital position={[0, by(0), -6]} scale={0.8} gradient={gradient} />
-      <CeoPile total={f.ceo.total} bonus={f.ceo.bonus} progress={progress} gradient={gradient} />
+      <Suspense fallback={null}>
+        <CeoPile total={f.ceo.total} bonus={f.ceo.bonus} progress={progress} gradient={gradient} />
+      </Suspense>
       <ExecTower pays={f.execs.pays} severanceCount={f.execs.severanceCount} progress={progress} gradient={gradient} />
       <Suspense fallback={null}>
         <Nurses count={f.ceo.nurses} cols={10} progress={progress} from={1.5} to={2.05} y={by(2)} gradient={gradient} />
         <Nurses count={f.staffing.nurses} cols={25} spacing={1.15} progress={progress} from={3.02} to={3.3} y={by(4)} gradient={gradient} />
       </Suspense>
-      <BigPile total={f.investment.total} compare={f.ceo.total} progress={progress} from={4.4} to={5.0} beat={5} gradient={gradient} />
+      <Suspense fallback={null}>
+        <BigPile total={f.investment.total} compare={f.ceo.total} progress={progress} from={4.4} to={5.0} beat={5} gradient={gradient} />
+      </Suspense>
       <ShowAfter progress={progress} at={4.5}>
         <Hospital position={[0, by(6), -4]} gradient={gradient} />
       </ShowAfter>
