@@ -40,11 +40,13 @@ const GLORY_LINES = {
 
 const fresh = () => ({
   margin: 0, earned: 0, taps: 0, cuts: 0, scabs: 0, scabSlots: [], glory: [], vanity: 0, forums: 0, consultants: 0, awards: 0,
-  morale: 100, lights: 0, codes: 0, lost: 0, codeT: 0, alert: null, phase: 'play', reason: null, gemSeen: false, sheet: null,
+  morale: 100, notice: null, strike: null, strikes: 0, rehired: 0, lights: 0, codes: 0, lost: 0, codeT: 0, alert: null, phase: 'play', reason: null, gemSeen: false, sheet: null,
   toast: 'Tap the button to harvest margin.',
 });
 
 const cost = {
+  pr: s => 100 * 2 ** s.strike.pr,
+  settle: s => Math.round(s.margin * 0.3),
   cut: s => Math.round(15 * 1.45 ** s.cuts),
   forum: s => Math.round(40 * 1.8 ** s.forums),
   scab: s => Math.round(60 * 1.6 ** s.scabs),
@@ -54,7 +56,26 @@ const cost = {
 const ego = s => s.glory.length;
 const tapValue = s => 2 ** s.consultants + ego(s);
 // Each scab is paid triple, so each one drains the margin the cuts were meant to produce.
-const perSec = s => s.cuts * 2 * 1.5 ** s.awards * (1 + 0.1 * ego(s)) - s.scabs * 1.5;
+// On strike the hospital diverts patients and cancels procedures, so the margin bleeds instead.
+const perSec = s => (s.strike ? -(START_NURSES - s.cuts) : s.cuts * 2 * 1.5 ** s.awards * (1 + 0.1 * ego(s))) - s.scabs * 1.5;
+
+// Strikes. Low morale brings a 10-day notice (one second a day); ignore it, or hit zero, and the nurses walk.
+// On the line, public support grows every day. At 100% the nurses win. The boss can settle, or spend to spin it.
+const NOTICE_AT = 25, NOTICE_DAYS = 10;
+const PR_DROP = [20, 12, 6, 3];
+const supportRate = s => Math.max(0.8, 2.5 * (1 - 0.1 * s.scabs));
+const rehireCount = s => Math.max(1, Math.ceil(s.cuts / 2));
+const startStrike = n => ({ ...n, notice: null, alert: null, strikes: n.strikes + 1, sheet: 'strike',
+  strike: { t: 0, pr: 0, support: Math.min(70, 25 + n.lost * 5 + ego(n) * 3 + n.strikes * 10) },
+  toast: 'Picket lines are up. Patients are being diverted.' });
+// Run after anything that moves morale.
+function labor(n) {
+  if (n.strike || n.phase !== 'play') return n;
+  if (n.morale <= 0) return startStrike(n);
+  if (n.morale <= NOTICE_AT && n.notice == null) return { ...n, notice: NOTICE_DAYS, toast: 'The nurses have served 10-day strike notice. Raise morale or they walk.' };
+  if (n.morale > NOTICE_AT && n.notice != null) return { ...n, notice: null, toast: 'Strike averted. The notice is withdrawn. For now.' };
+  return n;
+}
 const money = n => '$' + Math.floor(n).toLocaleString('en-US');
 
 const CUT_LINES = [
@@ -69,7 +90,17 @@ function reducer(s, a) {
     case 'tick': {
       if (s.phase !== 'play' || s.sheet) return s;
       const gain = perSec(s) * a.dt;
-      const n = { ...s, margin: Math.max(0, s.margin + gain), earned: s.earned + Math.max(0, gain), lights: s.lights + s.cuts * 0.4 * a.dt };
+      const n = { ...s, margin: Math.max(0, s.margin + gain), earned: s.earned + Math.max(0, gain), lights: s.lights + (s.strike ? 0 : s.cuts * 0.4 * a.dt) };
+      if (s.strike) {
+        const support = Math.min(100, s.strike.support + supportRate(s) * a.dt);
+        n.strike = { ...s.strike, t: s.strike.t + a.dt, support };
+        if (support >= 100) return { ...n, phase: 'end', reason: 'strike' };
+        return n;
+      }
+      if (s.notice != null) {
+        n.notice = s.notice - a.dt;
+        if (n.notice <= 0) return startStrike(n);
+      }
       // Code blues: the fewer nurses on the floor, the more often they come and the less likely anyone is free.
       // Each one has two beats: the call goes out, then a few seconds later we learn whether anyone got there.
       if (s.alert) {
@@ -93,7 +124,7 @@ function reducer(s, a) {
       if (s.phase !== 'play' || s.sheet) return s;
       return { ...s, margin: s.margin + tapValue(s), earned: s.earned + tapValue(s), taps: s.taps + 1 };
     case 'buy': {
-      if (s.phase !== 'play' || s.sheet) return s;
+      if (s.phase !== 'play' || s.sheet || s.strike) return s;
       const price = cost[a.id](s);
       if (s.margin < price) return s;
       const n = { ...s, margin: s.margin - price };
@@ -101,7 +132,6 @@ function reducer(s, a) {
         n.cuts += 1;
         n.morale = Math.max(0, s.morale - 12);
         n.toast = CUT_LINES[s.cuts % CUT_LINES.length];
-        if (n.morale <= 0) return { ...n, phase: 'end', reason: 'walkout' };
         if (START_NURSES - n.cuts === 1) return { ...n, phase: 'one' };
         if (n.cuts === 3 && !s.gemSeen) { n.sheet = 'gems'; n.gemSeen = true; }
       }
@@ -120,14 +150,16 @@ function reducer(s, a) {
         n.awards += 1;
         n.toast = 'Another trophy for the shelf. The nurses were not consulted.';
       }
-      return n;
+      return labor(n);
     }
     case 'glory': {
       if (s.phase !== 'play' || s.sheet || s.glory.includes(a.id)) return s;
       const g = GLORY.find(x => x.id === a.id);
       if (!g || s.margin < g.cost) return s;
       const n = { ...s, margin: s.margin - g.cost, vanity: s.vanity + g.cost, glory: [...s.glory, g.id], morale: Math.max(0, s.morale - g.morale), toast: GLORY_LINES[g.id] };
-      return n.morale <= 0 ? { ...n, phase: 'end', reason: 'walkout' } : n;
+      // Buying yourself a statue while the nurses are on the picket line goes over badly.
+      if (s.strike) return { ...n, strike: { ...s.strike, support: Math.min(99, s.strike.support + 8) }, toast: GLORY_LINES[g.id] + ' The picket line saw it too.' };
+      return labor(n);
     }
     case 'hire': {
       // Fly a scab into one specific empty slot.
@@ -138,12 +170,29 @@ function reducer(s, a) {
       if (s.margin < price) return { ...s, toast: `Flying in a scab costs ${money(price)}. Keep harvesting.` };
       const n = { ...s, margin: s.margin - price, scabs: s.scabs + 1, scabSlots: [...s.scabSlots, a.slot], morale: Math.max(0, s.morale - 10),
         toast: s.scabs === 0 ? 'A scab crosses the line. Triple the pay, and no idea where the crash cart is.' : 'Another scab flown in. Cheaper than staffing safely? Not even close.' };
-      return n.morale <= 0 ? { ...n, phase: 'end', reason: 'walkout' } : n;
+      if (s.strike) return { ...n, toast: 'A strike-breaker crosses the picket line at triple pay.' };
+      return labor(n);
     }
     case 'fire': {
       if (s.phase !== 'play' || s.sheet || !s.scabSlots.includes(a.slot)) return s;
-      return { ...s, scabs: s.scabs - 1, scabSlots: s.scabSlots.filter(i => i !== a.slot), morale: Math.min(100, s.morale + 5),
-        toast: 'Scab sent home. The agency keeps its fee.' };
+      return labor({ ...s, scabs: s.scabs - 1, scabSlots: s.scabSlots.filter(i => i !== a.slot), morale: Math.min(100, s.morale + 5),
+        toast: 'Scab sent home. The agency keeps its fee.' });
+    }
+    case 'close': return { ...s, sheet: null };
+    case 'pr': {
+      if (s.phase !== 'play' || s.sheet || !s.strike) return s;
+      const price = cost.pr(s);
+      if (s.margin < price) return s;
+      const drop = PR_DROP[s.strike.pr] ?? 2;
+      return { ...s, margin: s.margin - price, strike: { ...s.strike, pr: s.strike.pr + 1, support: Math.max(0, s.strike.support - drop) },
+        toast: s.strike.pr === 0 ? 'Full-page ad: “We value our nurses.” Support dips a little.' : 'Another ad. People have started reading the picket signs instead.' };
+    }
+    case 'settle': {
+      if (s.phase !== 'play' || s.sheet || !s.strike) return s;
+      const back = rehireCount(s), cuts = s.cuts - back, scabSlots = s.scabSlots.filter(i => i >= START_NURSES - cuts);
+      return { ...s, margin: s.margin - cost.settle(s), cuts, scabSlots, scabs: scabSlots.length, rehired: s.rehired + back,
+        strike: null, morale: 70, codeT: 0,
+        toast: `Settled. ${back} ${back === 1 ? 'nurse is' : 'nurses are'} back at the bedside. Safer patients, thinner margin.` };
     }
     case 'gems': return { ...s, sheet: null, toast: a.buy ? 'Your bonus shares bought 500 imaginary Gems. Neither is real. Neither was the open forum.' : 'Wise. Back to the harvest.' };
     case 'collect': return { ...s, phase: 'end', reason: 'one' };
@@ -152,12 +201,13 @@ function reducer(s, a) {
   }
 }
 
-const NurseIcon = ({ gone, strong, scab }) => (
+const NurseIcon = ({ gone, strong, scab, picket }) => (
   <svg viewBox="0 0 24 28" className={`nurse ${scab ? 'scab' : gone ? 'gone' : ''} ${strong ? 'strong' : ''}`} aria-hidden="true">
     <circle cx="12" cy="8" r="5.5" />
     <path d="M2.500 27 Q2.500 15.500 12 15.500 Q21.500 15.500 21.500 27 Z" />
     {scab ? <text x="12" y="25.500" textAnchor="middle" fontSize="7.500" fontWeight="700">$$$</text>
       : gone && <text x="12" y="25" textAnchor="middle" fontSize="9" fontWeight="700">$</text>}
+    {picket && <g className="sign"><path d="M20.500 17 V6" /><rect x="16.500" y="0.750" width="7" height="6" rx="0.800" /></g>}
   </svg>
 );
 
@@ -179,6 +229,8 @@ function makeSound() {
     tap: () => tone(880, 0, 0.07, { gain: 0.03, to: 1320 }),
     buy: () => { tone(523, 0, 0.09); tone(784, 0.09, 0.14); },
     call: () => { for (let i = 0; i < 3; i++) { tone(659, i * 0.5, 0.22, { type: 'sine', gain: 0.12 }); tone(880, i * 0.5 + 0.24, 0.22, { type: 'sine', gain: 0.12 }); } },
+    // Two whistle blasts, then a drum beat for the picket line.
+    strike: () => { tone(2100, 0, 0.18, { type: 'sine', gain: 0.07, to: 2500 }); tone(2100, 0.25, 0.3, { type: 'sine', gain: 0.07, to: 2500 }); for (let i = 0; i < 4; i++) tone(110, 0.7 + i * 0.3, 0.16, { type: 'triangle', gain: 0.16, to: 60 }); },
     saved: () => { tone(523, 0, 0.12, { type: 'triangle', gain: 0.1 }); tone(659, 0.12, 0.12, { type: 'triangle', gain: 0.1 }); tone(784, 0.24, 0.3, { type: 'triangle', gain: 0.1 }); },
     // A falling tone, then a flatline.
     lost: () => { tone(440, 0, 0.9, { type: 'sawtooth', gain: 0.09, to: 55 }); tone(440, 1.0, 1.6, { type: 'sine', gain: 0.1 }); },
@@ -204,6 +256,7 @@ export default function MarginFarm() {
   // Play the code blue call, then its outcome, as each beat begins.
   const stage = s.phase === 'play' ? s.alert?.stage : null;
   useEffect(() => { if (stage) play(stage); }, [stage, s.alert?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (s.strikes) play('strike'); }, [s.strikes]); // eslint-disable-line react-hooks/exhaustive-deps
   const [pops, setPops] = useState([]);
   const [tab, setTab] = useState('ops');
   const popId = useRef(0);
@@ -239,7 +292,7 @@ export default function MarginFarm() {
         <p className="f-hand end-kicker">
           {s.reason === 'one'
             ? 'You got down to one nurse. Then she called the other eleven.'
-            : 'Morale hit zero. The nurses walked out before you finished.'}
+            : 'The nurses held the line. The whole town joined them, and the board settled without you.'}
         </p>
         <h1 className="f-slab end-title">THE POWER OF <span>MANY</span></h1>
         <div className="ward ward-end" aria-label="All twelve nurses, together">
@@ -252,6 +305,7 @@ export default function MarginFarm() {
           {s.codes > 0 && <li className="grave"><b>{s.lost}</b> of {s.codes} code blues with no one free to respond</li>}
           {s.scabs > 0 && <li><b>{s.scabs}</b> scab nurses flown in at triple pay</li>}
           <li><b>{s.forums}</b> scripted forums staged</li>
+          {s.strikes > 0 && <li><b>{s.strikes}</b> {s.strikes === 1 ? 'strike' : 'strikes'} called{s.rehired > 0 && <>, <b>{s.rehired}</b> nurses won back</>}</li>}
           {s.vanity > 0 && <li><b>{money(s.vanity)}</b> spent glorifying yourself</li>}
           <li><b>{s.awards}</b> trophies collected</li>
         </ul>
@@ -304,18 +358,31 @@ export default function MarginFarm() {
           <span className="hud-rate">{perSec(s) < 0 ? '' : '+'}{perSec(s).toFixed(1)}/sec</span>
         </div>
         <div className="meters">
-          <div><span>Nurses</span><b>{nurses}/{START_NURSES}{s.scabs > 0 && <small> +{s.scabs} scab</small>}</b></div>
-          <div>
-            <span>Morale</span>
-            <i className="bar"><i style={{ width: `${s.morale}%` }} className={s.morale < 30 ? 'low' : ''} /></i>
-          </div>
+          <div><span>Nurses</span><b>{s.strike ? 'On strike' : `${nurses}/${START_NURSES}`}{s.scabs > 0 && <small> +{s.scabs} scab</small>}</b></div>
+          {s.strike ? (
+            <div>
+              <span>Public support</span>
+              <i className="bar"><i style={{ width: `${s.strike.support}%` }} className="support" /></i>
+            </div>
+          ) : (
+            <div>
+              <span>Morale</span>
+              <i className="bar"><i style={{ width: `${s.morale}%` }} className={s.morale < 30 ? 'low' : ''} /></i>
+            </div>
+          )}
           <div><span>Patients lost</span><b className={s.lost ? 'alarm' : ''}>{s.lost}</b></div>
         </div>
       </div>
 
+      {s.strike ? (
+        <p className="labor on" role="status"><b>ON STRIKE · Day {Math.floor(s.strike.t / 2) + 1}</b> Public support {Math.floor(s.strike.support)}%. At 100% the nurses win.</p>
+      ) : s.notice != null && (
+        <p className="labor" role="status"><b>STRIKE NOTICE</b> The nurses walk out in {Math.ceil(s.notice)} {Math.ceil(s.notice) === 1 ? 'day' : 'days'} unless morale recovers.</p>
+      )}
+
       <div className="ward" role="group" aria-label={`${nurses} of ${START_NURSES} staff nurses on the floor${s.scabs ? `, plus ${s.scabs} scab nurses` : ''}`}>
         {Array.from({ length: START_NURSES }, (_, i) => {
-          if (i < nurses) return <span key={i} className="slot"><NurseIcon /></span>;
+          if (i < nurses) return <span key={i} className={`slot ${s.strike ? 'picket' : ''}`} style={{ '--i': i }}><NurseIcon picket={!!s.strike} /></span>;
           const scab = s.scabSlots.includes(i);
           return (
             <button key={i} className={`slot ${scab ? 'is-scab' : 'is-empty'}`}
@@ -333,6 +400,7 @@ export default function MarginFarm() {
       <p className={`code ${s.alert ? s.alert.stage : 'quiet'}`} role="status">
         {s.alert
           ? <><b>CODE BLUE · Room {s.alert.room}</b> {s.alert.stage === 'call' ? 'Paging any available nurse…' : s.alert.saved ? 'A team got there in time.' : 'No one was free to respond. Patient lost.'}</>
+          : s.strike ? <>Patients diverted. Elective procedures cancelled. The margin is bleeding.</>
           : s.cuts ? <>Call lights waiting: {Math.floor(s.lights)}</> : <>Fully staffed. Every call light answered.</>}
       </p>
 
@@ -341,7 +409,22 @@ export default function MarginFarm() {
         <button role="tab" aria-selected={tab === 'glory'} className={tab === 'glory' ? 'on' : ''} onClick={() => setTab('glory')}>Glorify yourself <em>{ego(s)}/{GLORY.length}</em></button>
       </div>
 
-      {tab === 'ops' ? (
+      {tab === 'ops' && s.strike ? (
+        <div className="shop">
+          <p className="shop-note">Every day on the line costs you margin and wins the nurses support. Each strike-breaker you fly in slows that support a little, at triple pay.</p>
+          <button className="upgrade settle" onClick={() => { play('saved'); dispatch({ type: 'settle' }); }}>
+            <span className="u-name">Settle with the nurses</span>
+            <span className="u-desc">Bring back {rehireCount(s)} {rehireCount(s) === 1 ? 'nurse' : 'nurses'} and sign safe staffing. Costs 30% of your margin.</span>
+            <span className="u-cost">{money(cost.settle(s))}</span>
+          </button>
+          <button className="upgrade" disabled={s.margin < cost.pr(s)} onClick={() => { play('buy'); dispatch({ type: 'pr' }); }}
+            style={{ '--p': Math.min(1, s.margin / cost.pr(s)) }}>
+            <span className="u-name">Run a PR campaign <em>×{s.strike.pr}</em></span>
+            <span className="u-desc">Full-page ads about how much you value nurses. Works less each time.</span>
+            <span className="u-cost">{money(cost.pr(s))}</span>
+          </button>
+        </div>
+      ) : tab === 'ops' ? (
         <div className="shop">
           {upgrades.map(u => {
             const price = cost[u.id](s), can = !u.max && s.margin >= price;
@@ -395,6 +478,18 @@ export default function MarginFarm() {
             <button className="btn primary" onClick={() => dispatch({ type: 'gems', buy: true })}>Pay with CEO bonus shares</button>
             <button className="btn" onClick={() => dispatch({ type: 'gems', buy: false })}>No thanks</button>
             <p className="sheet-note">Part of the joke: nothing is for sale and no payment is taken.</p>
+          </div>
+        </div>
+      )}
+
+      {s.sheet === 'strike' && (
+        <div className="sheet-wrap" role="dialog" aria-modal="true" aria-label="The nurses are on strike">
+          <div className="sheet strike-sheet">
+            <p className="sheet-flag">{s.strikes > 1 ? `STRIKE No. ${s.strikes}` : 'THEY GAVE YOU NOTICE'}</p>
+            <h2>The nurses are on strike</h2>
+            <p>Patients are being diverted and your margin is bleeding. Public support for the nurses grows every day. If it reaches 100%, they win.</p>
+            <p>You can settle and bring nurses back, or pay to spin it.</p>
+            <button className="btn primary" onClick={() => { setTab('ops'); dispatch({ type: 'close' }); }}>Face the picket line</button>
           </div>
         </div>
       )}

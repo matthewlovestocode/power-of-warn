@@ -140,3 +140,16 @@ button.slot:active { transform: scale(.94); }
 .game:has(.light.lost) .hud { box-shadow: 0 0 0 4px #d71923, 0 6px 18px rgba(4,80,74,.3); }
 @media (prefers-reduced-motion: reduce) { .ticker-run { animation: none; } .light::before { animation: none; } .code.call { animation: none; } }
 @media (max-width: 420px) { .sound-word { display: none; } .sound { text-transform: capitalize; } }
+
+/* Strikes: a notice banner, picket signs in the ward, and a public-support bar. */
+.labor { margin: 12px 0 0; padding: 10px 14px; border-radius: 12px; background: #fff3cf; border: 2px solid #b77a00; font-size: 13.5px; font-weight: 500; line-height: 1.4; color: #4a3500; }
+.labor b { display: block; font-weight: 800; letter-spacing: .04em; }
+.labor.on { background: #c5222b; border-color: #7f1118; color: #fff; }
+.nurse .sign path { fill: none; stroke: #c5222b; stroke-width: 1.6; }
+.nurse .sign rect { fill: #fff; stroke: #c5222b; stroke-width: 1.4; }
+.slot.picket .nurse { animation: picket 1s steps(2, end) infinite; animation-delay: calc(var(--i) * -.17s); }
+@keyframes picket { 0% { transform: translateY(0) rotate(-4deg); } 50% { transform: translateY(-3px) rotate(4deg); } 100% { transform: translateY(0) rotate(-4deg); } }
+.bar i.support { background: #f2b632; }
+.upgrade.settle { background: #fff; border-color: #c5222b; color: #7f1118; }
+.strike-sheet h2 { color: #c5222b; }
+@media (prefers-reduced-motion: reduce) { .slot.picket .nurse { animation: none; } }
