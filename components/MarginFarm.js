@@ -255,11 +255,14 @@ export default function MarginFarm() {
           {s.vanity > 0 && <li><b>{money(s.vanity)}</b> spent glorifying yourself</li>}
           <li><b>{s.awards}</b> trophies collected</li>
         </ul>
-        <p className="end-moral">
-          {s.lost > 0
-            ? 'In the game, those patients are a number. On a real unit they are the reason nurse-to-patient ratios exist.'
-            : 'You were quick, so no code blue came in time to cost you. On a real unit, short staffing does not get that lucky.'}
-        </p>
+        <div className="real">
+          <h2>Have you ever lost a loved one in a hospital?</h2>
+          <p>
+            This game is satire. The choices in it are not. Hospitals are making them right now: fewer nurses, more patients for each one, bigger margins.
+            When a nurse has too many patients, people die who did not have to.
+          </p>
+          <p><strong>That is why supporting nurses matters. Life is not a game.</strong></p>
+        </div>
         <div className="end-actions">
           <a className="btn primary" href={CNA_URL} target="_blank" rel="noopener noreferrer">Stand with nurses</a>
           <button className="btn" onClick={() => dispatch({ type: 'reset' })}>Play again</button>
@@ -368,6 +371,10 @@ export default function MarginFarm() {
           })}
         </div>
       )}
+
+      <p className="real-note">
+        <strong>Life is not a game.</strong> This is what hospitals do now. If you have ever lost a loved one in a hospital, you know why supporting nurses matters.
+      </p>
 
       <div className="tapbar">
         <p className="toast" aria-live="polite">{s.toast}</p>

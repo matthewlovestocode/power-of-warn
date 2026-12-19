@@ -107,6 +107,11 @@ button.slot:active { transform: scale(.94); }
 .tally { list-style: none; padding: 0; margin: 0 0 14px; font-size: 20px; line-height: 1.5; }
 .tally b { font-family: Helvetica, Arial, sans-serif; }
 .tally .grave { color: var(--red); }
+.real-note { margin: 14px 0 0; padding: 12px 14px; border-radius: 12px; background: #fff; border-left: 6px solid #c5222b; font-size: 13.5px; font-weight: 500; line-height: 1.45; color: var(--s-ink); }
+.real { margin: 4px auto 18px; padding: 18px 18px 16px; max-width: 460px; background: #fff; border: 2.5px solid var(--ink); border-radius: 12px; text-align: left; font-family: Georgia, 'Times New Roman', serif; }
+.real h2 { margin: 0 0 8px; font-size: 22px; line-height: 1.2; color: var(--red); }
+.real p { margin: 0 0 8px; font-size: 16px; line-height: 1.5; }
+.real p:last-child { margin: 0; }
 .end-moral { font-style: italic; margin: 0 auto 16px; max-width: 34ch; }
 .end-actions { display: grid; gap: 10px; }
 .game.end .btn { border-color: var(--ink); border-radius: 10px; color: var(--ink) !important; font-family: Helvetica, Arial, sans-serif; }
