@@ -19,7 +19,7 @@ export default function Home() {
           </article>
         ))}
       </div>
-      <Link href="/game/" className="promo">
+      <Link href="/margin-farm/" className="promo">
         <span className="num f-slab">Play</span>
         <span className="f-hand">Margin Farm: you are the CEO, and the hospital is your farm →</span>
       </Link>

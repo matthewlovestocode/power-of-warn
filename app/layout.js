@@ -27,7 +27,7 @@ export default function RootLayout({ children }) {
           </p>
           <nav className="nav f-hand">
             <Link href="/">Cartoons</Link>
-            <Link href="/game/">Play: Margin Farm</Link>
+            <Link href="/margin-farm/">Play: Margin Farm</Link>
           </nav>
         </header>
         <main>{children}</main>
