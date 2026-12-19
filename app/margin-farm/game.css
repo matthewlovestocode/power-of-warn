@@ -60,7 +60,13 @@ button.slot:active { transform: scale(.94); }
 .code.lost { border-color: #c5222b; background: #f9dcdc; }
 .code b { font-weight: 800; letter-spacing: .03em; }
 
+.tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: 0 0 8px; padding: 4px; border-radius: 999px; background: #cfe9e5; }
+.tabs button { min-height: 42px; padding: 6px 8px; border: 0; border-radius: 999px; background: none; font-size: 13.5px !important; font-weight: 700 !important; color: var(--s-dark) !important; }
+.tabs button.on { background: var(--s-dark); color: #fff !important; }
+.tabs em { font-style: normal; font-weight: 500; opacity: .8; margin-left: 2px; }
 .shop { display: grid; gap: 8px; }
+.shop-note { grid-column: 1 / -1; margin: 0 2px 2px; font-size: 12px; font-weight: 500; line-height: 1.35; color: #37524f; }
+.upgrade.owned:disabled { background: #fff7dc; border-color: #c9a437; color: #6b5310; }
 .upgrade { position: relative; display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; text-align: left; padding: 10px 14px; min-height: 62px;
   border: 2px solid #b5cfcb; border-radius: 14px; background: linear-gradient(90deg, var(--s-mint) calc(var(--p) * 100%), #fff calc(var(--p) * 100%)); }
 .upgrade:disabled { color: #5c7673; cursor: default; }
@@ -107,7 +113,7 @@ button.slot:active { transform: scale(.94); }
 .game.end .btn.primary { background: var(--red); color: #fff !important; box-shadow: 0 4px 0 var(--ink); }
 
 /* The boss, stamped across the whole background */
-.cartoon.boss { position: fixed; z-index: -1; left: 50%; bottom: -3vh; width: auto; height: 104vh; max-width: none; transform: translateX(-50%) rotate(-5deg);
+.cartoon.boss { position: fixed; z-index: -1; left: 50%; bottom: -3vh; width: auto; height: 104vh; max-width: none; transform: translateX(-50%) rotate(-5deg) scale(calc(1 + var(--ego, 0) * .06)); transform-origin: 50% 40%; transition: transform .6s;
   opacity: .2; border: 0; box-shadow: none; pointer-events: none; }
 
 @media (min-width: 620px) { .ward { grid-template-columns: repeat(12, 1fr); } .shop { grid-template-columns: 1fr 1fr; } .tapbar { margin-left: 0; margin-right: 0; padding-left: 0; padding-right: 0; } .cartoon.boss { opacity: .24; } }

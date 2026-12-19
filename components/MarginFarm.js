@@ -8,8 +8,9 @@ import { person, MOUTHS } from '../lib/cartoons/no1';
 const BOSS = `<defs><pattern id="wash3" width="8" height="8" patternUnits="userSpaceOnUse"><rect width="8" height="8" fill="#8f8a80" opacity=".08"/></pattern></defs>`
   + person({ hair: 'bald', top: 'wash3', shirt: true, exec: true, glasses: true, brows: 'up', jaw: true,
       headClass: 'nod', browsClass: 'browbounce', mouthHtml: `<g class="talk">${MOUTHS.grin}</g>` });
-const Boss = () => (
-  <svg className="cartoon boss" viewBox="-104 -78 208 250" aria-hidden="true" dangerouslySetInnerHTML={{ __html: BOSS }} />
+// His head swells a little with every vanity purchase.
+const Boss = ({ ego = 0 }) => (
+  <svg className="cartoon boss" style={{ '--ego': ego }} viewBox="-104 -78 208 250" aria-hidden="true" dangerouslySetInnerHTML={{ __html: BOSS }} />
 );
 
 // All numbers are deliberately silly and fictional.
@@ -17,8 +18,28 @@ const START_NURSES = 12;
 const FORUM_BOOST = [30, 20, 10, 5];
 const MAX = { consult: 3, award: 5, scab: 6 };
 
+// Vanity purchases: each one feeds the boss's ego (which the board rewards) and costs the nurses' goodwill.
+const GLORY = [
+  { id: 'banners', name: 'Power of One™ banners', desc: 'One in every lobby, hallway and break room.', cost: 50, morale: 3 },
+  { id: 'lanyards', name: 'Power of One™ lanyards', desc: 'Handed out to all staff in place of raises.', cost: 90, morale: 5 },
+  { id: 'portrait', name: 'Lobby portrait of yourself', desc: 'Oil on canvas. The eyes follow the nurses.', cost: 150, morale: 2 },
+  { id: 'keynote', name: 'Keynote: “The Power of One”', desc: 'A standing ovation from a room of other executives.', cost: 240, morale: 2 },
+  { id: 'memoir', name: 'Leadership memoir', desc: 'Chapter one: “I Did It All Myself.”', cost: 380, morale: 3 },
+  { id: 'wing', name: 'Name a wing after yourself', desc: 'The staffing office stays in the basement.', cost: 600, morale: 4 },
+  { id: 'statue', name: 'Bronze statue in the atrium', desc: 'Life-size, plus twenty percent.', cost: 900, morale: 5 },
+];
+const GLORY_LINES = {
+  banners: 'The banners are up. The break room still has no chairs.',
+  lanyards: 'Every nurse now wears your slogan. None of them got a raise.',
+  portrait: 'Your portrait is hung. Visitors ask who the man is.',
+  keynote: 'They loved the keynote. No nurses were in the room.',
+  memoir: 'The memoir is out. The nurses are not in it.',
+  wing: 'The wing bears your name. It is short three nurses.',
+  statue: 'The statue is unveiled. It is the best-staffed thing in the building.',
+};
+
 const fresh = () => ({
-  margin: 0, earned: 0, taps: 0, cuts: 0, scabs: 0, scabSlots: [], forums: 0, consultants: 0, awards: 0,
+  margin: 0, earned: 0, taps: 0, cuts: 0, scabs: 0, scabSlots: [], glory: [], vanity: 0, forums: 0, consultants: 0, awards: 0,
   morale: 100, lights: 0, codes: 0, lost: 0, codeT: 0, alert: null, phase: 'play', reason: null, gemSeen: false, sheet: null,
   toast: 'Tap the button to harvest margin.',
 });
@@ -30,9 +51,10 @@ const cost = {
   consult: s => 80 * 3 ** s.consultants,
   award: s => Math.round(200 * 2.5 ** s.awards),
 };
-const tapValue = s => 2 ** s.consultants;
+const ego = s => s.glory.length;
+const tapValue = s => 2 ** s.consultants + ego(s);
 // Each scab is paid triple, so each one drains the margin the cuts were meant to produce.
-const perSec = s => s.cuts * 2 * 1.5 ** s.awards - s.scabs * 1.5;
+const perSec = s => s.cuts * 2 * 1.5 ** s.awards * (1 + 0.1 * ego(s)) - s.scabs * 1.5;
 const money = n => '$' + Math.floor(n).toLocaleString('en-US');
 
 const CUT_LINES = [
@@ -99,6 +121,13 @@ function reducer(s, a) {
         n.toast = 'Another trophy for the shelf. The nurses were not consulted.';
       }
       return n;
+    }
+    case 'glory': {
+      if (s.phase !== 'play' || s.sheet || s.glory.includes(a.id)) return s;
+      const g = GLORY.find(x => x.id === a.id);
+      if (!g || s.margin < g.cost) return s;
+      const n = { ...s, margin: s.margin - g.cost, vanity: s.vanity + g.cost, glory: [...s.glory, g.id], morale: Math.max(0, s.morale - g.morale), toast: GLORY_LINES[g.id] };
+      return n.morale <= 0 ? { ...n, phase: 'end', reason: 'walkout' } : n;
     }
     case 'hire': {
       // Fly a scab into one specific empty slot.
@@ -176,6 +205,7 @@ export default function MarginFarm() {
   const stage = s.phase === 'play' ? s.alert?.stage : null;
   useEffect(() => { if (stage) play(stage); }, [stage, s.alert?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const [pops, setPops] = useState([]);
+  const [tab, setTab] = useState('ops');
   const popId = useRef(0);
 
   useEffect(() => {
@@ -195,7 +225,7 @@ export default function MarginFarm() {
 
   const nurses = START_NURSES - s.cuts;
   // Fake ticker: the share price and the boss's cut both climb in step with the margin harvested.
-  const price = 10 + s.earned * 0.02, pct = (price / 10 - 1) * 100, cut = s.earned * 0.08;
+  const price = (10 + s.earned * 0.02) * (1 + 0.05 * ego(s)), pct = (price / 10 - 1) * 100, cut = s.earned * 0.08;
   const upgrades = [
     { id: 'cut', name: 'Skill-mix optimisation', desc: 'Cut one RN. More margin every second.', tag: `${nurses} left` },
     { id: 'forum', name: 'Stage an “Open Forum”', desc: 'One scripted nurse on video. Morale goes up. Probably.', tag: `×${s.forums}` },
@@ -222,6 +252,7 @@ export default function MarginFarm() {
           {s.codes > 0 && <li className="grave"><b>{s.lost}</b> of {s.codes} code blues with no one free to respond</li>}
           {s.scabs > 0 && <li><b>{s.scabs}</b> scab nurses flown in at triple pay</li>}
           <li><b>{s.forums}</b> scripted forums staged</li>
+          {s.vanity > 0 && <li><b>{money(s.vanity)}</b> spent glorifying yourself</li>}
           <li><b>{s.awards}</b> trophies collected</li>
         </ul>
         <p className="end-moral">
@@ -239,7 +270,7 @@ export default function MarginFarm() {
 
   return (
     <section className="game">
-      <Boss />
+      <Boss ego={ego(s)} />
       <div className={`light ${stage === 'call' ? 'call' : stage === 'lost' ? 'lost' : ''}`} key={stage === 'lost' ? `lost-${s.alert.id}` : 'light'} aria-hidden="true" />
       <h1 className="game-title">
         <svg viewBox="0 0 64 32" aria-hidden="true"><path d="M2 20 h12 l4 -9 l5 16 l5 -22 l5 18 l4 -6 h6 l14 -13 m-7 0 h7 v7" /></svg>
@@ -258,6 +289,7 @@ export default function MarginFarm() {
               <span key={k}>
                 <b>WARN</b> <i>▲ ${price.toFixed(2)} (+{pct.toFixed(0)}%)</i>
                 <u>•</u> <b>Warner T’s cut</b> 8% of every margin dollar = <i>{money(cut)}</i>
+                <u>•</u> <b>Ego index</b> <i>▲ {ego(s)}</i>
                 <u>•</u> <em>not a real stock</em> <u>•</u>{' '}
               </span>
             ))}
@@ -301,19 +333,41 @@ export default function MarginFarm() {
           : s.cuts ? <>Call lights waiting: {Math.floor(s.lights)}</> : <>Fully staffed. Every call light answered.</>}
       </p>
 
-      <div className="shop">
-        {upgrades.map(u => {
-          const price = cost[u.id](s), can = !u.max && s.margin >= price;
-          return (
-            <button key={u.id} className="upgrade" disabled={!can} onClick={() => { play('buy'); dispatch({ type: 'buy', id: u.id }); }}
-              style={{ '--p': u.max ? 0 : Math.min(1, s.margin / price) }}>
-              <span className="u-name">{u.name} <em>{u.tag}</em></span>
-              <span className="u-desc">{u.desc}</span>
-              <span className="u-cost">{u.max ? 'MAXED' : money(price)}</span>
-            </button>
-          );
-        })}
+      <div className="tabs" role="tablist">
+        <button role="tab" aria-selected={tab === 'ops'} className={tab === 'ops' ? 'on' : ''} onClick={() => setTab('ops')}>Run the hospital</button>
+        <button role="tab" aria-selected={tab === 'glory'} className={tab === 'glory' ? 'on' : ''} onClick={() => setTab('glory')}>Glorify yourself <em>{ego(s)}/{GLORY.length}</em></button>
       </div>
+
+      {tab === 'ops' ? (
+        <div className="shop">
+          {upgrades.map(u => {
+            const price = cost[u.id](s), can = !u.max && s.margin >= price;
+            return (
+              <button key={u.id} className="upgrade" disabled={!can} onClick={() => { play('buy'); dispatch({ type: 'buy', id: u.id }); }}
+                style={{ '--p': u.max ? 0 : Math.min(1, s.margin / price) }}>
+                <span className="u-name">{u.name} <em>{u.tag}</em></span>
+                <span className="u-desc">{u.desc}</span>
+                <span className="u-cost">{u.max ? 'MAXED' : money(price)}</span>
+              </button>
+            );
+          })}
+        </div>
+      ) : (
+        <div className="shop">
+          <p className="shop-note">Each one swells your ego: +10% margin per second, +$1 per tap and a higher share price. The nurses notice every purchase.</p>
+          {GLORY.map(g => {
+            const owned = s.glory.includes(g.id), can = !owned && s.margin >= g.cost;
+            return (
+              <button key={g.id} className={`upgrade ${owned ? 'owned' : ''}`} disabled={!can} onClick={() => { play('buy'); dispatch({ type: 'glory', id: g.id }); }}
+                style={{ '--p': owned ? 0 : Math.min(1, s.margin / g.cost) }}>
+                <span className="u-name">{g.name}</span>
+                <span className="u-desc">{g.desc}</span>
+                <span className="u-cost">{owned ? 'OWNED' : money(g.cost)}</span>
+              </button>
+            );
+          })}
+        </div>
+      )}
 
       <div className="tapbar">
         <p className="toast" aria-live="polite">{s.toast}</p>
