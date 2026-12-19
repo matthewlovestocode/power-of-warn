@@ -175,6 +175,8 @@ export default function MarginFarm() {
   };
 
   const nurses = START_NURSES - s.cuts;
+  // Fake ticker: the share price and the boss's cut both climb in step with the margin harvested.
+  const price = 10 + s.earned * 0.02, pct = (price / 10 - 1) * 100, cut = s.earned * 0.08;
   const upgrades = [
     { id: 'cut', name: 'Skill-mix optimisation', desc: 'Cut one RN. More margin every second.', tag: `${nurses} left` },
     { id: 'forum', name: 'Stage an “Open Forum”', desc: 'One scripted nurse on video. Morale goes up. Probably.', tag: `×${s.forums}` },
@@ -230,6 +232,17 @@ export default function MarginFarm() {
       <p className="game-pitch">You are the CEO. The hospital is your farm. Harvest the margin.</p>
 
       <div className="hud">
+        <div className="ticker" role="img" aria-label={`Fictional share price ${price.toFixed(2)} dollars, up ${pct.toFixed(0)} percent. Warner T’s cut: ${money(cut)}.`}>
+          <div className="ticker-run" aria-hidden="true">
+            {[0, 1].map(k => (
+              <span key={k}>
+                <b>WARN</b> <i>▲ ${price.toFixed(2)} (+{pct.toFixed(0)}%)</i>
+                <u>•</u> <b>Warner T’s cut</b> 8% of every margin dollar = <i>{money(cut)}</i>
+                <u>•</u> <em>not a real stock</em> <u>•</u>{' '}
+              </span>
+            ))}
+          </div>
+        </div>
         <div className="hud-main">
           <span className="hud-label">Margin</span>
           <strong>{money(s.margin)}</strong>
