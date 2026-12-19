@@ -5,7 +5,8 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
-    "start": "npx serve out"
+    "start": "npx serve out",
+    "refresh-sources": "node scripts/refresh-sources.mjs"
   },
   "dependencies": {
     "next": "^16.5.3",

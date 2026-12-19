@@ -1,0 +1,237 @@
+{
+  "retrievedAt": "2026-12-19T21:29:25.503Z",
+  "dataSource": "ProPublica Nonprofit Explorer API: https://projects.propublica.org/nonprofits/api/\nIRS Exempt Organizations Business Master File Extract (EO BMF): https://www.irs.gov/charities-non-profits/exempt-organizations-business-master-file-extract-eo-bmf\nIRS Annual Extract of Tax-Exempt Organization Financial Data: https://www.irs.gov/uac/soi-tax-stats-annual-extract-of-tax-exempt-organization-financial-data",
+  "orgs": [
+    {
+      "ein": 942788907,
+      "name": "Sutter Health",
+      "city": "Sacramento",
+      "state": "CA",
+      "role": "Parent organization (system headquarters)",
+      "profileUrl": "https://projects.propublica.org/nonprofits/organizations/942788907",
+      "apiUrl": "https://projects.propublica.org/nonprofits/api/v2/organizations/942788907.json",
+      "filings": [
+        {
+          "year": 2024,
+          "period": 202412,
+          "totalRevenue": 2685790764,
+          "totalExpenses": 2544803200,
+          "investmentIncome": 204068608,
+          "officerPay": 35905118,
+          "otherWages": 763268763,
+          "netAssetsEnd": 4607400933,
+          "pdfUrl": "https://projects.propublica.org/nonprofits/download-filing?path=IRS%2F942788907_202412_990_2026021023922006.pdf"
+        },
+        {
+          "year": 2023,
+          "period": 202312,
+          "totalRevenue": 1882657852,
+          "totalExpenses": 2070243600,
+          "investmentIncome": 157807594,
+          "officerPay": 32813627,
+          "otherWages": 597040224,
+          "netAssetsEnd": 4348905238,
+          "pdfUrl": "https://projects.propublica.org/nonprofits/download-filing?path=IRS%2F942788907_202312_990_2025022423121474.pdf"
+        },
+        {
+          "year": 2022,
+          "period": 202212,
+          "totalRevenue": 1918502649,
+          "totalExpenses": 1858439658,
+          "investmentIncome": 107813001,
+          "officerPay": 30783647,
+          "otherWages": 627208709,
+          "netAssetsEnd": 4093012574,
+          "pdfUrl": "https://projects.propublica.org/nonprofits/download-filing?path=download990pdf_01_2024_prefixes_94-95%2F942788907_202212_990_2024011022211898.pdf"
+        },
+        {
+          "year": 2021,
+          "period": 202112,
+          "totalRevenue": 2415559097,
+          "totalExpenses": 1822265779,
+          "investmentIncome": 99659144,
+          "officerPay": 24276068,
+          "otherWages": 636787288,
+          "netAssetsEnd": 3904563677,
+          "pdfUrl": "https://projects.propublica.org/nonprofits/download-filing?path=download990pdf_05_2023_prefixes_94-95%2F942788907_202112_990_2023051121205312.pdf"
+        },
+        {
+          "year": 2020,
+          "period": 202012,
+          "totalRevenue": 1902925267,
+          "totalExpenses": 1991189681,
+          "investmentIncome": 73630634,
+          "officerPay": 21046581,
+          "otherWages": 662974039,
+          "netAssetsEnd": 1861900370,
+          "pdfUrl": "https://projects.propublica.org/nonprofits/download-filing?path=download990pdf_10_2022_prefixes_91-95%2F942788907_202012_990_2022102420533615.pdf"
+        },
+        {
+          "year": 2019,
+          "period": 201912,
+          "totalRevenue": 1924907196,
+          "totalExpenses": 2471102136,
+          "investmentIncome": 81952050,
+          "officerPay": 22145974,
+          "otherWages": 654443822,
+          "netAssetsEnd": 3997927996,
+          "pdfUrl": "https://projects.propublica.org/nonprofits/download-filing?path=02_2021_prefixes_92-95%2F942788907_201912_990_2021022617762027.pdf"
+        }
+      ]
+    },
+    {
+      "ein": 940562680,
+      "name": "Sutter Bay Hospitals",
+      "city": "Sacramento",
+      "state": "CA",
+      "role": "Hospital affiliate (Bay Area hospitals)",
+      "profileUrl": "https://projects.propublica.org/nonprofits/organizations/940562680",
+      "apiUrl": "https://projects.propublica.org/nonprofits/api/v2/organizations/940562680.json",
+      "filings": [
+        {
+          "year": 2024,
+          "period": 202412,
+          "totalRevenue": 5641585101,
+          "totalExpenses": 5657199022,
+          "investmentIncome": 12078211,
+          "officerPay": 523256,
+          "otherWages": 1757558804,
+          "netAssetsEnd": 3703865919,
+          "pdfUrl": "https://projects.propublica.org/nonprofits/download-filing?path=IRS%2F940562680_202412_990_2026021923943958.pdf"
+        },
+        {
+          "year": 2023,
+          "period": 202312,
+          "totalRevenue": 5162342556,
+          "totalExpenses": 5134356773,
+          "investmentIncome": 10874680,
+          "officerPay": 474469,
+          "otherWages": 1554575539,
+          "netAssetsEnd": 3664425786,
+          "pdfUrl": "https://projects.propublica.org/nonprofits/download-filing?path=IRS%2F940562680_202312_990_2025030523154142.pdf"
+        },
+        {
+          "year": 2022,
+          "period": 202212,
+          "totalRevenue": 4753728261,
+          "totalExpenses": 4783462783,
+          "investmentIncome": 6517286,
+          "officerPay": 380723,
+          "otherWages": 1382110147,
+          "netAssetsEnd": 3655759379,
+          "pdfUrl": "https://projects.propublica.org/nonprofits/download-filing?path=download990pdf_01_2024_prefixes_91-94%2F940562680_202212_990_2024010322157156.pdf"
+        },
+        {
+          "year": 2021,
+          "period": 202112,
+          "totalRevenue": 4553177383,
+          "totalExpenses": 4616551315,
+          "investmentIncome": 4652790,
+          "officerPay": 0,
+          "otherWages": 1413064547,
+          "netAssetsEnd": 3484130155,
+          "pdfUrl": "https://projects.propublica.org/nonprofits/download-filing?path=IRS%2F940562680_202112_990_2023050921187574.pdf"
+        },
+        {
+          "year": 2020,
+          "period": 202012,
+          "totalRevenue": 4354258936,
+          "totalExpenses": 4644763156,
+          "investmentIncome": 6157738,
+          "officerPay": 0,
+          "otherWages": 1412787621,
+          "netAssetsEnd": 3297723811,
+          "pdfUrl": "https://projects.propublica.org/nonprofits/download-filing?path=download990pdf_10_2022_prefixes_91-95%2F940562680_202012_990_2022102520548655.pdf"
+        },
+        {
+          "year": 2019,
+          "period": 201912,
+          "totalRevenue": 4491616774,
+          "totalExpenses": 4643208111,
+          "investmentIncome": 21505304,
+          "officerPay": 0,
+          "otherWages": 1421084810,
+          "netAssetsEnd": 2454280572,
+          "pdfUrl": "https://projects.propublica.org/nonprofits/download-filing?path=03_2021_prefixes_85-94%2F940562680_201912_990_2021030217778058.pdf"
+        }
+      ]
+    },
+    {
+      "ein": 941156621,
+      "name": "Sutter Valley Hospitals",
+      "city": "Sacramento",
+      "state": "CA",
+      "role": "Hospital affiliate (Sacramento Valley hospitals)",
+      "profileUrl": "https://projects.propublica.org/nonprofits/organizations/941156621",
+      "apiUrl": "https://projects.propublica.org/nonprofits/api/v2/organizations/941156621.json",
+      "filings": [
+        {
+          "year": 2024,
+          "period": 202412,
+          "totalRevenue": 5141193321,
+          "totalExpenses": 4761052174,
+          "investmentIncome": 5794265,
+          "officerPay": 467196,
+          "otherWages": 1572305128,
+          "netAssetsEnd": 1765146351,
+          "pdfUrl": "https://projects.propublica.org/nonprofits/download-filing?path=IRS%2F941156621_202412_990_2026021923933283.pdf"
+        },
+        {
+          "year": 2023,
+          "period": 202312,
+          "totalRevenue": 4658111308,
+          "totalExpenses": 4221939186,
+          "investmentIncome": 5979745,
+          "officerPay": 29966,
+          "otherWages": 1389432981,
+          "netAssetsEnd": 1747535877,
+          "pdfUrl": "https://projects.propublica.org/nonprofits/download-filing?path=IRS%2F941156621_202312_990_2025022623126248.pdf"
+        },
+        {
+          "year": 2022,
+          "period": 202212,
+          "totalRevenue": 4226285225,
+          "totalExpenses": 3945464040,
+          "investmentIncome": 2021554,
+          "officerPay": 0,
+          "otherWages": 1226485259,
+          "netAssetsEnd": 1618026994,
+          "pdfUrl": "https://projects.propublica.org/nonprofits/download-filing?path=download990pdf_01_2024_prefixes_91-94%2F941156621_202212_990_2024010922199648.pdf"
+        },
+        {
+          "year": 2021,
+          "period": 202112,
+          "totalRevenue": 4106006978,
+          "totalExpenses": 3769939820,
+          "investmentIncome": 543188,
+          "officerPay": 0,
+          "otherWages": 1188055881,
+          "netAssetsEnd": 1298150570,
+          "pdfUrl": "https://projects.propublica.org/nonprofits/download-filing?path=IRS%2F941156621_202112_990_2023051221222268.pdf"
+        },
+        {
+          "year": 2020,
+          "period": 202012,
+          "totalRevenue": 3739694498,
+          "totalExpenses": 3592935046,
+          "investmentIncome": 1099407,
+          "officerPay": 0,
+          "otherWages": 1121272594,
+          "netAssetsEnd": 1068010980,
+          "pdfUrl": "https://projects.propublica.org/nonprofits/download-filing?path=download990pdf_10_2022_prefixes_91-95%2F941156621_202012_990_2022102520541261.pdf"
+        },
+        {
+          "year": 2019,
+          "period": 201912,
+          "totalRevenue": 3619243792,
+          "totalExpenses": 3393257370,
+          "investmentIncome": 2040179,
+          "officerPay": 3312,
+          "otherWages": 1064480751,
+          "netAssetsEnd": 905232589,
+          "pdfUrl": "https://projects.propublica.org/nonprofits/download-filing?path=03_2021_prefixes_85-94%2F941156621_201912_990_2021030217777934.pdf"
+        }
+      ]
+    }
+  ]
+}

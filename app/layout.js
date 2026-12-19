@@ -28,11 +28,15 @@ export default function RootLayout({ children }) {
           <nav className="nav f-hand">
             <Link href="/">Cartoons</Link>
             <Link href="/margin-farm/">Play: Margin Farm</Link>
+            <Link href="/the-numbers/">The Numbers</Link>
           </nav>
         </header>
         <main>{children}</main>
         <footer>
           <p>{DISCLAIMER}</p>
+          <p>
+            The facts behind the satire, with sources: <Link href="/the-numbers/">The Numbers</Link>
+          </p>
           <p>
             Support nurses: <a href={CNA_URL} target="_blank" rel="noopener noreferrer">California Nurses Association</a>
           </p>
