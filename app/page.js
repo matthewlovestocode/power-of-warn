@@ -1,0 +1,23 @@
+import Link from 'next/link';
+import Cartoon from '../components/Cartoon';
+import { cartoons } from '../lib/cartoons';
+
+export default function Home() {
+  return (
+    <>
+      <p className="intro">
+        One executive gets the awards. Thousands of nurses do the work. These cartoons are about the difference.
+      </p>
+      <div className={cartoons.length > 1 ? 'grid' : 'single'}>
+        {[...cartoons].reverse().map(c => (
+          <article key={c.slug} className="card">
+            <Cartoon cartoon={c} />
+            <h2 className="f-hand">
+              <Link href={`/cartoons/${c.slug}/`}>No. {c.number}: “{c.title}”</Link>
+            </h2>
+          </article>
+        ))}
+      </div>
+    </>
+  );
+}

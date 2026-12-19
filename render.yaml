@@ -1,0 +1,10 @@
+# Render Blueprint: a free static site built from the Next.js static export.
+services:
+  - type: web
+    name: power-of-warn
+    runtime: static
+    buildCommand: npm ci && npm run build
+    staticPublishPath: ./out
+    envVars:
+      - key: NODE_VERSION
+        value: "22"

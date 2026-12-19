@@ -1,0 +1,8 @@
+node_modules/
+.next/
+out/
+drafts/
+.DS_Store
+*.log
+.env*
+.claude/

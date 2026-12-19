@@ -1,0 +1,28 @@
+:root { --ink: #1a1a1a; --red: #c5222b; --paper: #f7f3e8; }
+* { box-sizing: border-box; }
+html { background: var(--paper); }
+body { margin: 0; color: var(--ink); font-family: Georgia, 'Times New Roman', serif; line-height: 1.5; }
+a { color: inherit; }
+a:hover { color: var(--red); }
+
+.f-slab { font-family: var(--font-slab), 'Rockwell', 'Arial Black', serif; font-weight: 400; }
+.f-hand { font-family: var(--font-hand), 'Bradley Hand', 'Comic Sans MS', cursive; }
+.f-serif { font-family: Georgia, 'Times New Roman', serif; }
+
+.masthead { max-width: 900px; margin: 0 auto; padding: 28px 20px 14px; border-bottom: 3px solid var(--ink); }
+.logo { display: inline-block; font-size: clamp(30px, 7vw, 58px); line-height: 1; text-decoration: none; letter-spacing: -.01em; color: var(--ink); }
+.logo:hover { color: var(--ink); }
+.logo span { color: var(--red); }
+.tagline { margin: 8px 0 0; font-size: clamp(17px, 2.6vw, 22px); }
+
+main { max-width: 900px; margin: 0 auto; padding: 22px 20px 40px; }
+.intro { font-size: 19px; font-style: italic; margin: 0 0 22px; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 28px; }
+.card { margin: 0; }
+.cartoon { display: block; width: 100%; height: auto; border: 2px solid var(--ink); box-shadow: 5px 6px 0 rgba(26, 26, 26, .18); }
+.card h1, .card h2 { font-size: 26px; font-weight: 400; margin: 14px 0 0; }
+.describe { font-size: 16px; color: #4d473c; max-width: 62ch; }
+.back { font-size: 21px; }
+
+footer { max-width: 900px; margin: 0 auto; padding: 16px 20px 36px; border-top: 1px solid #b9b09c; font: 13px/1.5 Helvetica, Arial, sans-serif; color: #5d564a; }
+footer p { margin: 4px 0; }
