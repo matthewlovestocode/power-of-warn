@@ -8,7 +8,7 @@ const hand = Patrick_Hand({ weight: '400', subsets: ['latin'], variable: '--font
 
 export const metadata = {
   title: { default: SITE_NAME, template: `%s · ${SITE_NAME}` },
-  description: 'The Power of Warn: a satirical cartoon series inspired by the California Nurses Association.',
+  description: 'The Power of Warn(er): a satirical cartoon series inspired by the California Nurses Association.',
 };
 
 export default function RootLayout({ children }) {
@@ -17,7 +17,7 @@ export default function RootLayout({ children }) {
       <body>
         <header className="masthead">
           <Link href="/" className="logo f-slab">
-            THE POWER OF <span>WARN</span>
+            THE POWER OF <span>WARN(ER)</span>
           </Link>
           <p className="tagline f-hand">
             a cartoon series inspired by the{' '}

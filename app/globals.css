@@ -10,7 +10,7 @@ a:hover { color: var(--red); }
 .f-serif { font-family: Georgia, 'Times New Roman', serif; }
 
 .masthead { max-width: 900px; margin: 0 auto; padding: 28px 20px 14px; border-bottom: 3px solid var(--ink); }
-.logo { display: inline-block; font-size: clamp(30px, 7vw, 58px); line-height: 1; text-decoration: none; letter-spacing: -.01em; color: var(--ink); }
+.logo { display: inline-block; font-size: clamp(24px, 5.6vw, 50px); line-height: 1; text-decoration: none; letter-spacing: -.01em; color: var(--ink); }
 .logo:hover { color: var(--ink); }
 .logo span { color: var(--red); }
 .tagline { margin: 8px 0 0; font-size: clamp(17px, 2.6vw, 22px); }
