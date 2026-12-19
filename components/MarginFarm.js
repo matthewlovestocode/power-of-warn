@@ -15,10 +15,11 @@ const Boss = () => (
 // All numbers are deliberately silly and fictional.
 const START_NURSES = 12;
 const FORUM_BOOST = [30, 20, 10, 5];
-const MAX = { consult: 3, award: 5 };
+const MAX = { consult: 3, award: 5, scab: 6 };
+const scabRoom = s => Math.min(MAX.scab, s.cuts) - s.scabs; // scabs can only fill slots you emptied
 
 const fresh = () => ({
-  margin: 0, earned: 0, taps: 0, cuts: 0, forums: 0, consultants: 0, awards: 0,
+  margin: 0, earned: 0, taps: 0, cuts: 0, scabs: 0, forums: 0, consultants: 0, awards: 0,
   morale: 100, lights: 0, codes: 0, lost: 0, codeT: 0, alert: null, phase: 'play', reason: null, gemSeen: false, sheet: null,
   toast: 'Tap the button to harvest margin.',
 });
@@ -26,11 +27,13 @@ const fresh = () => ({
 const cost = {
   cut: s => Math.round(15 * 1.45 ** s.cuts),
   forum: s => Math.round(40 * 1.8 ** s.forums),
+  scab: s => Math.round(60 * 1.6 ** s.scabs),
   consult: s => 80 * 3 ** s.consultants,
   award: s => Math.round(200 * 2.5 ** s.awards),
 };
 const tapValue = s => 2 ** s.consultants;
-const perSec = s => s.cuts * 2 * 1.5 ** s.awards;
+// Each scab is paid triple, so each one drains the margin the cuts were meant to produce.
+const perSec = s => s.cuts * 2 * 1.5 ** s.awards - s.scabs * 1.5;
 const money = n => '$' + Math.floor(n).toLocaleString('en-US');
 
 const CUT_LINES = [
@@ -45,7 +48,7 @@ function reducer(s, a) {
     case 'tick': {
       if (s.phase !== 'play' || s.sheet) return s;
       const gain = perSec(s) * a.dt;
-      const n = { ...s, margin: s.margin + gain, earned: s.earned + gain, lights: s.lights + s.cuts * 0.4 * a.dt };
+      const n = { ...s, margin: Math.max(0, s.margin + gain), earned: s.earned + Math.max(0, gain), lights: s.lights + s.cuts * 0.4 * a.dt };
       // Code blues: the fewer nurses on the floor, the more often they come and the less likely anyone is free.
       // Each one has two beats: the call goes out, then a few seconds later we learn whether anyone got there.
       if (s.alert) {
@@ -60,7 +63,7 @@ function reducer(s, a) {
         if (!s.alert && n.codeT >= Math.max(5, 15 - s.cuts)) {
           n.codeT = 0;
           n.codes = s.codes + 1;
-          n.alert = { id: n.codes, room: 200 + Math.floor(a.r2 * 300), saved: a.r1 < (START_NURSES - s.cuts) / START_NURSES, stage: 'call', t: 3 };
+          n.alert = { id: n.codes, room: 200 + Math.floor(a.r2 * 300), saved: a.r1 < (START_NURSES - s.cuts + s.scabs * 0.5) / START_NURSES, stage: 'call', t: 3 };
         }
       }
       return n;
@@ -80,6 +83,13 @@ function reducer(s, a) {
         if (n.morale <= 0) return { ...n, phase: 'end', reason: 'walkout' };
         if (START_NURSES - n.cuts === 1) return { ...n, phase: 'one' };
         if (n.cuts === 3 && !s.gemSeen) { n.sheet = 'gems'; n.gemSeen = true; }
+      }
+      if (a.id === 'scab') {
+        if (scabRoom(s) <= 0) return s;
+        n.scabs += 1;
+        n.morale = Math.max(0, s.morale - 10);
+        n.toast = s.scabs === 0 ? 'A scab crosses the line. Triple the pay, and no idea where the crash cart is.' : 'Another scab flown in. Cheaper than staffing safely? Not even close.';
+        if (n.morale <= 0) return { ...n, phase: 'end', reason: 'walkout' };
       }
       if (a.id === 'forum') {
         n.morale = Math.min(100, s.morale + (FORUM_BOOST[s.forums] ?? 2));
@@ -105,11 +115,12 @@ function reducer(s, a) {
   }
 }
 
-const NurseIcon = ({ gone, strong }) => (
-  <svg viewBox="0 0 24 28" className={`nurse ${gone ? 'gone' : ''} ${strong ? 'strong' : ''}`} aria-hidden="true">
+const NurseIcon = ({ gone, strong, scab }) => (
+  <svg viewBox="0 0 24 28" className={`nurse ${scab ? 'scab' : gone ? 'gone' : ''} ${strong ? 'strong' : ''}`} aria-hidden="true">
     <circle cx="12" cy="8" r="5.5" />
     <path d="M2.500 27 Q2.500 15.500 12 15.500 Q21.500 15.500 21.500 27 Z" />
-    {gone && <text x="12" y="25" textAnchor="middle" fontSize="9" fontWeight="700">$</text>}
+    {scab ? <text x="12" y="25.500" textAnchor="middle" fontSize="7.500" fontWeight="700">$$$</text>
+      : gone && <text x="12" y="25" textAnchor="middle" fontSize="9" fontWeight="700">$</text>}
   </svg>
 );
 
@@ -179,6 +190,8 @@ export default function MarginFarm() {
   const price = 10 + s.earned * 0.02, pct = (price / 10 - 1) * 100, cut = s.earned * 0.08;
   const upgrades = [
     { id: 'cut', name: 'Skill-mix optimisation', desc: 'Cut one RN. More margin every second.', tag: `${nurses} left` },
+    { id: 'scab', name: 'Fly in scab nurses', desc: 'Triple pay to cross the line. Drains margin every second.', tag: `×${s.scabs}`,
+      max: scabRoom(s) <= 0, maxLabel: s.scabs >= MAX.scab ? 'MAXED' : 'NO OPENINGS' },
     { id: 'forum', name: 'Stage an “Open Forum”', desc: 'One scripted nurse on video. Morale goes up. Probably.', tag: `×${s.forums}` },
     { id: 'consult', name: 'Hire consultants', desc: 'Doubles every tap. Their advice never changes.', tag: `${s.consultants}/${MAX.consult}`, max: s.consultants >= MAX.consult },
     { id: 'award', name: 'Awards season', desc: 'Chase a “Most Influential” trophy. Margin grows 50% faster.', tag: `${s.awards}/${MAX.award}`, max: s.awards >= MAX.award },
@@ -201,6 +214,7 @@ export default function MarginFarm() {
           <li><b>{s.cuts}</b> nurses cut</li>
           <li><b>{Math.floor(s.lights).toLocaleString('en-US')}</b> call lights left unanswered</li>
           {s.codes > 0 && <li className="grave"><b>{s.lost}</b> of {s.codes} code blues with no one free to respond</li>}
+          {s.scabs > 0 && <li><b>{s.scabs}</b> scab nurses flown in at triple pay</li>}
           <li><b>{s.forums}</b> scripted forums staged</li>
           <li><b>{s.awards}</b> trophies collected</li>
         </ul>
@@ -246,10 +260,10 @@ export default function MarginFarm() {
         <div className="hud-main">
           <span className="hud-label">Margin</span>
           <strong>{money(s.margin)}</strong>
-          <span className="hud-rate">+{perSec(s).toFixed(1)}/sec</span>
+          <span className="hud-rate">{perSec(s) < 0 ? '' : '+'}{perSec(s).toFixed(1)}/sec</span>
         </div>
         <div className="meters">
-          <div><span>Nurses</span><b>{nurses}/{START_NURSES}</b></div>
+          <div><span>Nurses</span><b>{nurses}/{START_NURSES}{s.scabs > 0 && <small> +{s.scabs} scab</small>}</b></div>
           <div>
             <span>Morale</span>
             <i className="bar"><i style={{ width: `${s.morale}%` }} className={s.morale < 30 ? 'low' : ''} /></i>
@@ -258,8 +272,8 @@ export default function MarginFarm() {
         </div>
       </div>
 
-      <div className="ward" aria-label={`${nurses} of ${START_NURSES} nurses on the floor`}>
-        {Array.from({ length: START_NURSES }, (_, i) => <NurseIcon key={i} gone={i >= nurses} />)}
+      <div className="ward" aria-label={`${nurses} of ${START_NURSES} staff nurses on the floor${s.scabs ? `, plus ${s.scabs} scab nurses` : ''}`}>
+        {Array.from({ length: START_NURSES }, (_, i) => <NurseIcon key={i} gone={i >= nurses} scab={i >= nurses && i < nurses + s.scabs} />)}
       </div>
 
       <p className={`code ${s.alert ? s.alert.stage : 'quiet'}`} role="status">
@@ -276,7 +290,7 @@ export default function MarginFarm() {
               style={{ '--p': u.max ? 0 : Math.min(1, s.margin / price) }}>
               <span className="u-name">{u.name} <em>{u.tag}</em></span>
               <span className="u-desc">{u.desc}</span>
-              <span className="u-cost">{u.max ? 'MAXED' : money(price)}</span>
+              <span className="u-cost">{u.max ? (u.maxLabel || 'MAXED') : money(price)}</span>
             </button>
           );
         })}
