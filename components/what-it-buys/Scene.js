@@ -1,7 +1,7 @@
 'use client';
 // 3D backdrop for the "What would it buy?" story. Beats are stacked down the y axis, one every GAP units;
 // the camera follows scroll progress (a ref from Story, so scrolling never re-renders React).
-// Scale: one bundle = $100,000; one figure = one nurse-year. Nurses and bundles are Blender models; other shapes are still simple.
+// Scale: one bundle = $100,000; one figure = one nurse-year. Nurses, bundles and the hospital are Blender models; other shapes are still simple.
 import { Suspense, useLayoutEffect, useMemo, useRef } from 'react';
 import { Canvas, useFrame, useLoader, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
@@ -424,32 +424,22 @@ function BigPile({ total, compare, progress, from, to, beat, gradient }) {
   );
 }
 
+// The hospital, modelled in Blender (art/build_hospital.py -> public/models/hospital.glb). Its colours are baked
+// into the model; the outline is a slightly larger inside-out copy, drawn in ink.
 function Hospital({ position, scale = 1, gradient }) {
-  const W = 22, H = 13, D = 8;
-  const windows = useMemo(() => {
-    const out = [];
-    for (let fy = 0; fy < 5; fy++) for (let fx = 0; fx < 9; fx++) out.push([-W / 2 + 1.6 + fx * 2.35, 1.6 + fy * 2.3, D / 2 + 0.02]);
-    return out;
-  }, []);
-  const wref = useRef();
-  useLayoutEffect(() => {
-    windows.forEach(([x, y, z], i) => place(wref.current, i, x, y, z));
-    wref.current.instanceMatrix.needsUpdate = true;
-  }, [windows]);
+  const gltf = useLoader(GLTFLoader, '/models/hospital.glb');
+  const geo = useMemo(() => ({
+    body: gltf.scene.getObjectByName('Hospital').geometry,
+    ink: gltf.scene.getObjectByName('Hospital_ink').geometry,
+  }), [gltf]);
   return (
     <group position={position} scale={scale}>
-      <mesh position={[0, H / 2, 0]}>
-        <boxGeometry args={[W, H, D]} />
-        <meshToonMaterial color={C.building} gradientMap={gradient} />
+      <mesh geometry={geo.body}>
+        <meshToonMaterial color="#ffffff" vertexColors gradientMap={gradient} />
       </mesh>
-      <instancedMesh ref={wref} args={[null, null, windows.length]}>
-        <boxGeometry args={[1.3, 1.3, 0.1]} />
-        <meshToonMaterial color={C.window} gradientMap={gradient} />
-      </instancedMesh>
-      <group position={[0, H + 1.6, 0]}>
-        <mesh><boxGeometry args={[2.6, 0.8, 0.5]} /><meshToonMaterial color={C.ceo} gradientMap={gradient} /></mesh>
-        <mesh><boxGeometry args={[0.8, 2.6, 0.5]} /><meshToonMaterial color={C.ceo} gradientMap={gradient} /></mesh>
-      </group>
+      <mesh geometry={geo.ink}>
+        <meshBasicMaterial color={INK} />
+      </mesh>
     </group>
   );
 }
@@ -602,7 +592,9 @@ function Rig({ progress }) {
     // On phones the card sits low, so drop the camera and the objects land in the top third.
     if (size.width < 700) {
       const half = want.pos.distanceTo(want.look) * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
-      want.pos.y -= half * 0.5 * w; want.look.y -= half * 0.5 * w;
+      // Not on the opening screen, where the site header covers the top of the page.
+      const drop = half * 0.5 * w * span(q, 0.3, 0.9);
+      want.pos.y -= drop; want.look.y -= drop;
     }
     // On wide screens the text sits on the left, so slide the view left and the objects land right of centre.
     if (size.width >= 700) {
@@ -655,7 +647,9 @@ function World({ progress, f }) {
       <Clouds gradient={gradient} />
       <FloatingBills />
 
-      <Hospital position={[0, by(0), -6]} scale={0.8} gradient={gradient} />
+      <Suspense fallback={null}>
+        <Hospital position={[0, by(0), -6]} scale={0.8} gradient={gradient} />
+      </Suspense>
       <Suspense fallback={null}>
         <CeoPile total={f.ceo.total} bonus={f.ceo.bonus} progress={progress} gradient={gradient} />
       </Suspense>
@@ -668,7 +662,9 @@ function World({ progress, f }) {
         <BigPile total={f.investment.total} compare={f.ceo.total} progress={progress} from={4.3} to={4.86} beat={5} gradient={gradient} />
       </Suspense>
       <ShowAfter progress={progress} at={4.5}>
-        <Hospital position={[0, by(6), -4]} gradient={gradient} />
+        <Suspense fallback={null}>
+          <Hospital position={[0, by(6), -4]} gradient={gradient} />
+        </Suspense>
       </ShowAfter>
     </>
   );
