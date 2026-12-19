@@ -22,19 +22,28 @@ const made = s => Math.max(0, s.cuts - VACANT);
 const SAVE_KEY = 'mf-save', AUTO_KEY = 'mf-auto';
 const validSave = st => st && typeof st.margin === 'number' && Array.isArray(st.scabSlots) && Array.isArray(st.glory);
 const FORUM_BOOST = [30, 20, 10, 5];
-const MAX = { consult: 3, award: 5, scab: 6 };
+const MAX = { consult: 3, award: 5, scab: 6, overtime: 4, supplies: 3, kiosk: 2 };
+const PIZZA_BOOST = [6, 4, 2, 1];
 
 // Vanity purchases: each one feeds the boss's ego (which the board rewards) and costs the nurses' goodwill.
 const GLORY = [
   { id: 'banners', name: 'Power of One™ banners', desc: 'One in every lobby, hallway and break room.', cost: 50, morale: 3 },
   { id: 'lanyards', name: 'Power of One™ lanyards', desc: 'Handed out to all staff in place of raises.', cost: 90, morale: 5 },
+  { id: 'song', name: 'Power of One™ anthem', desc: 'Played on hold, in the elevators and at shift change.', cost: 120, morale: 4 },
   { id: 'portrait', name: 'Lobby portrait of yourself', desc: 'Oil on canvas. The eyes follow the nurses.', cost: 150, morale: 2 },
   { id: 'keynote', name: 'Keynote: “The Power of One”', desc: 'A standing ovation from a room of other executives.', cost: 240, morale: 2 },
+  { id: 'cover', name: 'Magazine cover story', desc: 'Sponsored content. You wrote the questions.', cost: 300, morale: 2 },
   { id: 'memoir', name: 'Leadership memoir', desc: 'Chapter one: “I Did It All Myself.”', cost: 380, morale: 3 },
+  { id: 'doctorate', name: 'Honorary doctorate', desc: 'In healthcare, from a school you donated to.', cost: 480, morale: 2 },
   { id: 'wing', name: 'Name a wing after yourself', desc: 'The staffing office stays in the basement.', cost: 600, morale: 4 },
+  { id: 'jet', name: 'Corporate jet “Spirit of One”', desc: 'Seats one. Lands near the conference, not the hospital.', cost: 750, morale: 5 },
   { id: 'statue', name: 'Bronze statue in the atrium', desc: 'Life-size, plus twenty percent.', cost: 900, morale: 5 },
 ];
 const GLORY_LINES = {
+  song: 'The anthem plays on a loop. The night shift now hums it in their sleep.',
+  cover: 'You made the cover. The fine print says “paid placement”.',
+  doctorate: 'Doctor of Healthcare, honoris causa. Please do not attempt a procedure.',
+  jet: 'The jet is delivered. Its annual fuel bill would hire four nurses.',
   banners: 'The banners are up. The break room still has no chairs.',
   lanyards: 'Every nurse now wears your slogan. None of them got a raise.',
   portrait: 'Your portrait is hung. Visitors ask who the man is.',
@@ -79,7 +88,7 @@ function market(s, n, a) {
 }
 
 const fresh = () => ({
-  margin: 0, earned: 0, taps: 0, cuts: VACANT, scabs: 0, scabSlots: [], glory: [], vanity: 0, forums: 0, consultants: 0, awards: 0,
+  margin: 0, earned: 0, taps: 0, cuts: VACANT, overtime: 0, pizza: 0, supplies: 0, kiosk: 0, scabs: 0, scabSlots: [], glory: [], vanity: 0, forums: 0, consultants: 0, awards: 0,
   scabPrice: 60, scabHist: [60], heat: 1, mktT: 0, newsT: 0, news: 'Market open. Rival hospitals are circling.', newsUp: null,
   morale: 100, notice: null, strike: null, strikes: 0, rehired: 0, lights: 0, codes: 0, lost: 0, codeT: 0, alert: null, phase: 'play', reason: null, gemSeen: false, sheet: null,
   toast: 'You inherit a hospital one nurse short. Tap to harvest margin.',
@@ -92,13 +101,17 @@ const cost = {
   forum: s => Math.round(40 * 1.8 ** s.forums),
   scab: s => Math.round(s.scabPrice),
   consult: s => 80 * 3 ** s.consultants,
+  overtime: s => Math.round(30 * 1.7 ** s.overtime),
+  pizza: s => Math.round(12 * 1.5 ** s.pizza),
+  supplies: s => Math.round(70 * 2.2 ** s.supplies),
+  kiosk: s => Math.round(250 * 2.5 ** s.kiosk),
   award: s => Math.round(200 * 2.5 ** s.awards),
 };
 const ego = s => s.glory.length;
 const tapValue = s => 2 ** s.consultants + ego(s);
 // Each scab is paid triple, so each one drains the margin the cuts were meant to produce.
 // On strike the hospital diverts patients and cancels procedures, so the margin bleeds instead.
-const perSec = s => (s.strike ? -(START_NURSES - s.cuts) : made(s) * 2 * 1.5 ** s.awards * (1 + 0.1 * ego(s))) - s.scabs * 1.5;
+const perSec = s => (s.strike ? -(START_NURSES - s.cuts) : (made(s) * 2 + s.overtime * 2 + s.kiosk * 4) * 1.5 ** s.awards * (1 + 0.1 * ego(s)) * (1 + 0.15 * s.supplies)) - s.scabs * 1.5;
 
 // Strikes. Low morale brings a 10-day notice (one second a day); ignore it, or hit zero, and the nurses walk.
 // On the line, public support grows every day. At 100% the nurses win. The boss can settle, or spend to spin it.
@@ -157,7 +170,7 @@ function reducer(s, a) {
         if (!s.alert && n.codeT >= Math.max(5, 15 - made(s))) {
           n.codeT = 0;
           n.codes = s.codes + 1;
-          n.alert = { id: n.codes, room: 200 + Math.floor(a.r2 * 300), saved: a.r1 < (START_NURSES - s.cuts + s.scabs * 0.5) / START_NURSES, stage: 'call', t: 3 };
+          n.alert = { id: n.codes, room: 200 + Math.floor(a.r2 * 300), saved: a.r1 < (START_NURSES - s.cuts + s.scabs * 0.5) / START_NURSES - 0.05 * (s.supplies + s.kiosk), stage: 'call', t: 3 };
         }
       }
       return n;
@@ -181,6 +194,26 @@ function reducer(s, a) {
         n.morale = Math.min(100, s.morale + (FORUM_BOOST[s.forums] ?? 2));
         n.forums += 1;
         n.toast = s.forums === 0 ? 'Morale restored! “See? She’s a nurse like you!”' : 'Less effective this time. The nurses noticed the script.';
+      }
+      if (a.id === 'overtime') {
+        if (s.overtime >= MAX.overtime) return s;
+        n.overtime += 1; n.morale = Math.max(0, s.morale - 8);
+        n.toast = 'Mandatory overtime posted. Sixteen-hour shifts, same smile expected.';
+      }
+      if (a.id === 'supplies') {
+        if (s.supplies >= MAX.supplies) return s;
+        n.supplies += 1; n.morale = Math.max(0, s.morale - 3);
+        n.toast = 'Budget supplies are in. The gloves tear, but the invoice is lovely.';
+      }
+      if (a.id === 'kiosk') {
+        if (s.kiosk >= MAX.kiosk) return s;
+        n.kiosk += 1; n.morale = Math.max(0, s.morale - 6);
+        n.toast = 'A tablet on a pole now greets patients. It cannot start an IV.';
+      }
+      if (a.id === 'pizza') {
+        n.morale = Math.min(100, s.morale + (PIZZA_BOOST[s.pizza] ?? 1));
+        n.pizza += 1;
+        n.toast = s.pizza === 0 ? 'Pizza party! Two slices each. Night shift got the crusts.' : 'More pizza. The nurses asked for staff instead.';
       }
       if (a.id === 'consult') {
         if (s.consultants >= MAX.consult) return s;
@@ -245,6 +278,41 @@ function reducer(s, a) {
     default: return s;
   }
 }
+
+// Line icons for the shop cards (drawn here, 24px grid).
+const ICONS = {
+  cut: '<circle cx="6" cy="7" r="2.500"/><circle cx="6" cy="17" r="2.500"/><path d="M8 8.500 20 17M8 15.500 20 7"/>',
+  overtime: '<circle cx="12" cy="12" r="8.500"/><path d="M12 7v5l3.500 2"/>',
+  supplies: '<path d="M4 8l8-4 8 4v8l-8 4-8-4ZM4 8l8 4 8-4M12 12v8"/>',
+  kiosk: '<rect x="6" y="3" width="12" height="14" rx="2"/><path d="M12 17v4M8 21h8M10 8h4M10 11h4"/>',
+  forum: '<rect x="3" y="7" width="12" height="10" rx="2"/><path d="M15 11l6-3v8l-6-3"/>',
+  pizza: '<path d="M12 3 4 20h16Z"/><circle cx="11" cy="12" r="1"/><circle cx="13.500" cy="16" r="1"/>',
+  consult: '<rect x="3" y="8" width="18" height="11" rx="2"/><path d="M9 8V5h6v3M3 13h18"/>',
+  award: '<path d="M8 4h8v5a4 4 0 0 1-8 0ZM8 6H4a4 4 0 0 0 4 4M16 6h4a4 4 0 0 1-4 4M12 13v4M8 20h8"/>',
+  banners: '<path d="M5 21V4M5 5h13l-3 4 3 4H5"/>',
+  lanyards: '<path d="M8 3l4 7 4-7"/><rect x="7" y="10" width="10" height="11" rx="2"/><path d="M10 15h4"/>',
+  song: '<path d="M9 18V5l10-2v13"/><circle cx="6.500" cy="18" r="2.500"/><circle cx="16.500" cy="16" r="2.500"/>',
+  portrait: '<rect x="4" y="3" width="16" height="18" rx="1"/><circle cx="12" cy="10" r="3"/><path d="M7 18a5 5 0 0 1 10 0"/>',
+  keynote: '<rect x="9" y="3" width="6" height="10" rx="3"/><path d="M6 11a6 6 0 0 0 12 0M12 17v4M9 21h6"/>',
+  cover: '<rect x="5" y="3" width="14" height="18" rx="1"/><path d="M8 7h8M8 17h8"/><circle cx="12" cy="12" r="2.500"/>',
+  memoir: '<path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3ZM5 17a3 3 0 0 1 3-3h11M9 8h6"/>',
+  doctorate: '<path d="M2 9l10-5 10 5-10 5ZM6 11.500V16c3 3 9 3 12 0v-4.500M22 9v6"/>',
+  wing: '<path d="M4 21V7l8-4 8 4v14M2 21h20M9 21v-5h6v5M9 10h2M13 10h2"/>',
+  jet: '<path d="M3 13l18-8-5 16-4-7ZM12 14l9-9"/>',
+  statue: '<circle cx="12" cy="5" r="2.500"/><path d="M9 21v-8l-2-3 5-1 5 1-2 3v8M6 21h12"/>',
+  settle: '<path d="M6 3h9l4 4v14H6ZM14 3v5h5M9 13h6M9 17h4"/>',
+  pr: '<path d="M4 10v4h3l8 4V6l-8 4ZM18 9a4 4 0 0 1 0 6M7 14l1 6h3"/>',
+};
+// One shop card: icon, name, a one-line joke, what it does (good in aqua, bad in amber), and the price.
+const Card = ({ icon, name, tag, desc, fx = [], price, label, disabled, progress = 0, className = '', onBuy }) => (
+  <button className={`upgrade ${className}`} disabled={disabled} onClick={onBuy} style={{ '--p': progress }}>
+    <svg className="u-icon" viewBox="0 0 24 24" aria-hidden="true" dangerouslySetInnerHTML={{ __html: ICONS[icon] }} />
+    <span className="u-name">{name}{tag && <em> {tag}</em>}</span>
+    <span className="u-desc">{desc}</span>
+    {fx.length > 0 && <span className="u-fx">{fx.map(f => <i key={f} className={f.startsWith('−') || f.startsWith('!') ? 'bad' : ''}>{f.replace(/^!/, '')}</i>)}</span>}
+    <span className="u-cost">{label ?? money(price)}</span>
+  </button>
+);
 
 const NurseIcon = ({ gone, strong, scab, picket }) => (
   <svg viewBox="0 0 24 28" className={`nurse ${scab ? 'scab' : gone ? 'gone' : ''} ${strong ? 'strong' : ''}`} aria-hidden="true">
@@ -378,10 +446,17 @@ export default function MarginFarm() {
   const spark = hist.map((v, i) => `${(hist.length === 1 ? 100 : i / (hist.length - 1) * 100).toFixed(1)},${(33 - (v - lo) / span * 30).toFixed(1)}`).join(' ');
   const openSlot = Array.from({ length: START_NURSES }, (_, i) => i).find(i => i >= nurses && !s.scabSlots.includes(i)) ?? -1;
   const upgrades = [
-    { id: 'cut', name: 'Skill-mix optimisation', desc: 'Cut one RN. More margin every second.', tag: `${nurses} left` },
-    { id: 'forum', name: 'Stage an “Open Forum”', desc: 'One scripted nurse on video. Morale goes up. Probably.', tag: `×${s.forums}` },
-    { id: 'consult', name: 'Hire consultants', desc: 'Doubles every tap. Their advice never changes.', tag: `${s.consultants}/${MAX.consult}`, max: s.consultants >= MAX.consult },
-    { id: 'award', name: 'Awards season', desc: 'Chase a “Most Influential” trophy. Margin grows 50% faster.', tag: `${s.awards}/${MAX.award}`, max: s.awards >= MAX.award },
+    { group: 'Squeeze the floor' },
+    { id: 'cut', name: 'Skill-mix optimisation', desc: 'Cut one RN. The rest will cover.', tag: `${nurses} left`, fx: ['+margin/sec', '−12 morale', '!code blues'] },
+    { id: 'overtime', name: 'Mandatory overtime', desc: 'Sixteen-hour shifts for everyone still here.', tag: `${s.overtime}/${MAX.overtime}`, max: s.overtime >= MAX.overtime, fx: ['+margin/sec', '−8 morale'] },
+    { id: 'supplies', name: 'Budget supplies', desc: 'Thinner gloves, fewer of them.', tag: `${s.supplies}/${MAX.supplies}`, max: s.supplies >= MAX.supplies, fx: ['+15% margin', '−3 morale', '!fewer saves'] },
+    { id: 'kiosk', name: '“Virtual nurse” kiosk', desc: 'A tablet on a pole. It is very attentive.', tag: `${s.kiosk}/${MAX.kiosk}`, max: s.kiosk >= MAX.kiosk, fx: ['+margin/sec', '−6 morale', '!fewer saves'] },
+    { group: 'Smooth it over' },
+    { id: 'forum', name: 'Stage an “Open Forum”', desc: 'One scripted nurse on video.', tag: `×${s.forums}`, fx: [`+${FORUM_BOOST[s.forums] ?? 2} morale`] },
+    { id: 'pizza', name: 'Pizza party', desc: 'In place of a raise. Two slices each.', tag: `×${s.pizza}`, fx: [`+${PIZZA_BOOST[s.pizza] ?? 1} morale`] },
+    { group: 'Grow the take' },
+    { id: 'consult', name: 'Hire consultants', desc: 'Their advice never changes.', tag: `${s.consultants}/${MAX.consult}`, max: s.consultants >= MAX.consult, fx: ['tap value ×2'] },
+    { id: 'award', name: 'Awards season', desc: 'Chase a “Most Influential” trophy.', tag: `${s.awards}/${MAX.award}`, max: s.awards >= MAX.award, fx: ['+50% margin'] },
   ];
 
   if (s.phase === 'end') {
@@ -535,45 +610,32 @@ export default function MarginFarm() {
       {tab === 'ops' && s.strike ? (
         <div className="shop">
           <p className="shop-note">Every day on the line costs you margin and wins the nurses support. Each strike-breaker you fly in slows that support a little, at triple pay.</p>
-          <button className="upgrade settle" onClick={() => { play('saved'); dispatch({ type: 'settle' }); }}>
-            <span className="u-name">Settle with the nurses</span>
-            <span className="u-desc">Bring back {rehireCount(s)} {rehireCount(s) === 1 ? 'nurse' : 'nurses'} and sign safe staffing. Costs 30% of your margin.</span>
-            <span className="u-cost">{money(cost.settle(s))}</span>
-          </button>
-          <button className="upgrade" disabled={s.margin < cost.pr(s)} onClick={() => { play('buy'); dispatch({ type: 'pr' }); }}
-            style={{ '--p': Math.min(1, s.margin / cost.pr(s)) }}>
-            <span className="u-name">Run a PR campaign <em>×{s.strike.pr}</em></span>
-            <span className="u-desc">Full-page ads about how much you value nurses. Works less each time.</span>
-            <span className="u-cost">{money(cost.pr(s))}</span>
-          </button>
+          <Card icon="settle" className="settle" name="Settle with the nurses"
+            desc={`Bring back ${rehireCount(s)} ${rehireCount(s) === 1 ? 'nurse' : 'nurses'} and sign safe staffing.`}
+            fx={['ends the strike', '−30% of your margin']} price={cost.settle(s)}
+            onBuy={() => { play('saved'); dispatch({ type: 'settle' }); }} />
+          <Card icon="pr" name="Run a PR campaign" tag={`×${s.strike.pr}`} desc="Full-page ads about how much you value nurses."
+            fx={[`−${PR_DROP[s.strike.pr] ?? 2} public support`]} price={cost.pr(s)} disabled={s.margin < cost.pr(s)}
+            progress={Math.min(1, s.margin / cost.pr(s))} onBuy={() => { play('buy'); dispatch({ type: 'pr' }); }} />
         </div>
       ) : tab === 'ops' ? (
         <div className="shop">
           {upgrades.map(u => {
-            const price = cost[u.id](s), can = !u.max && s.margin >= price;
-            return (
-              <button key={u.id} className="upgrade" disabled={!can} onClick={() => { play('buy'); dispatch({ type: 'buy', id: u.id }); }}
-                style={{ '--p': u.max ? 0 : Math.min(1, s.margin / price) }}>
-                <span className="u-name">{u.name} <em>{u.tag}</em></span>
-                <span className="u-desc">{u.desc}</span>
-                <span className="u-cost">{u.max ? 'MAXED' : money(price)}</span>
-              </button>
-            );
+            if (u.group) return <h3 key={u.group} className="shop-group">{u.group}</h3>;
+            const price = cost[u.id](s);
+            return <Card key={u.id} icon={u.id} name={u.name} tag={u.tag} desc={u.desc} fx={u.fx} price={price} label={u.max ? 'MAXED' : null}
+              disabled={u.max || s.margin < price} progress={u.max ? 0 : Math.min(1, s.margin / price)}
+              onBuy={() => { play('buy'); dispatch({ type: 'buy', id: u.id }); }} />;
           })}
         </div>
       ) : (
         <div className="shop">
           <p className="shop-note">Each one swells your ego: +10% margin per second, +$1 per tap and a higher share price. The nurses notice every purchase.</p>
           {GLORY.map(g => {
-            const owned = s.glory.includes(g.id), can = !owned && s.margin >= g.cost;
-            return (
-              <button key={g.id} className={`upgrade ${owned ? 'owned' : ''}`} disabled={!can} onClick={() => { play('buy'); dispatch({ type: 'glory', id: g.id }); }}
-                style={{ '--p': owned ? 0 : Math.min(1, s.margin / g.cost) }}>
-                <span className="u-name">{g.name}</span>
-                <span className="u-desc">{g.desc}</span>
-                <span className="u-cost">{owned ? 'OWNED' : money(g.cost)}</span>
-              </button>
-            );
+            const owned = s.glory.includes(g.id);
+            return <Card key={g.id} icon={g.id} className={owned ? 'owned' : ''} name={g.name} desc={g.desc} fx={owned ? [] : ['+1 ego', `−${g.morale} morale`]}
+              price={g.cost} label={owned ? 'OWNED' : null} disabled={owned || s.margin < g.cost} progress={owned ? 0 : Math.min(1, s.margin / g.cost)}
+              onBuy={() => { play('buy'); dispatch({ type: 'glory', id: g.id }); }} />;
           })}
         </div>
       )}
