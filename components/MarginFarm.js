@@ -2,6 +2,15 @@
 
 import { useEffect, useReducer, useRef, useState } from 'react';
 import { CNA_URL } from '../lib/site';
+import { person, MOUTHS } from '../lib/cartoons/no1';
+
+// The boss, stamped huge behind the game: nodding, blinking and grinning as the margin comes in.
+const BOSS = `<defs><pattern id="wash3" width="8" height="8" patternUnits="userSpaceOnUse"><rect width="8" height="8" fill="#8f8a80" opacity=".08"/></pattern></defs>`
+  + person({ hair: 'bald', top: 'wash3', shirt: true, exec: true, glasses: true, brows: 'up', jaw: true,
+      headClass: 'nod', browsClass: 'browbounce', mouthHtml: `<g class="talk">${MOUTHS.grin}</g>` });
+const Boss = () => (
+  <svg className="cartoon boss" viewBox="-104 -78 208 250" aria-hidden="true" dangerouslySetInnerHTML={{ __html: BOSS }} />
+);
 
 // All numbers are deliberately silly and fictional.
 const START_NURSES = 12;
@@ -161,13 +170,17 @@ export default function MarginFarm() {
 
   return (
     <section className="game">
-      <h1 className="f-hand game-title"><span className="num f-slab">Play</span> Margin Farm</h1>
+      <Boss />
+      <h1 className="game-title">
+        <svg viewBox="0 0 64 32" aria-hidden="true"><path d="M2 20 h12 l4 -9 l5 16 l5 -22 l5 18 l4 -6 h6 l14 -13 m-7 0 h7 v7" /></svg>
+        Margin Farm
+      </h1>
       <p className="game-pitch">You are the CEO. The hospital is your farm. Harvest the margin.</p>
 
       <div className="hud">
         <div className="hud-main">
           <span className="hud-label">Margin</span>
-          <strong className="f-slab">{money(s.margin)}</strong>
+          <strong>{money(s.margin)}</strong>
           <span className="hud-rate">+{perSec(s).toFixed(1)}/sec</span>
         </div>
         <div className="meters">
@@ -198,15 +211,15 @@ export default function MarginFarm() {
               style={{ '--p': u.max ? 0 : Math.min(1, s.margin / price) }}>
               <span className="u-name">{u.name} <em>{u.tag}</em></span>
               <span className="u-desc">{u.desc}</span>
-              <span className="u-cost f-slab">{u.max ? 'MAXED' : money(price)}</span>
+              <span className="u-cost">{u.max ? 'MAXED' : money(price)}</span>
             </button>
           );
         })}
       </div>
 
       <div className="tapbar">
-        <p className="toast f-hand" aria-live="polite">{s.toast}</p>
-        <button className="tap f-slab"
+        <p className="toast" aria-live="polite">{s.toast}</p>
+        <button className="tap"
           onPointerDown={tap}
           onClick={e => { if (e.detail === 0) tap(e); }}>
           HARVEST MARGIN <small>+{money(tapValue(s))}</small>
@@ -217,8 +230,8 @@ export default function MarginFarm() {
       {s.sheet === 'gems' && (
         <div className="sheet-wrap" role="dialog" aria-modal="true" aria-label="Special offer">
           <div className="sheet">
-            <p className="sheet-flag f-slab">LIMITED TIME!</p>
-            <h2 className="f-hand">Skip staffing ratios for 500 Gems</h2>
+            <p className="sheet-flag">LIMITED TIME!</p>
+            <h2>Skip staffing ratios for 500 Gems</h2>
             <p>Why wait for margin the slow way? Premium executives pay to skip the hard parts.</p>
             <button className="btn primary" onClick={() => dispatch({ type: 'gems', buy: true })}>Buy Gems</button>
             <button className="btn" onClick={() => dispatch({ type: 'gems', buy: false })}>No thanks</button>
@@ -229,7 +242,7 @@ export default function MarginFarm() {
       {s.phase === 'one' && (
         <div className="sheet-wrap" role="dialog" aria-modal="true" aria-label="Achievement unlocked">
           <div className="sheet">
-            <p className="sheet-flag f-slab">ACHIEVEMENT UNLOCKED</p>
+            <p className="sheet-flag">ACHIEVEMENT UNLOCKED</p>
             <h2 className="f-slab one-title">THE POWER OF <span>ONE</span></h2>
             <p>One nurse. One whole hospital. Exactly as the slogan promised.</p>
             <button className="btn primary" onClick={() => dispatch({ type: 'collect' })}>Collect your bonus</button>

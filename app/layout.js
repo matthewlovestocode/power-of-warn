@@ -1,10 +1,11 @@
 import Link from 'next/link';
-import { Alfa_Slab_One, Patrick_Hand } from 'next/font/google';
+import { Alfa_Slab_One, Patrick_Hand, Poppins } from 'next/font/google';
 import { SITE_NAME, TAGLINE, CNA_URL, DISCLAIMER } from '../lib/site';
 import './globals.css';
 
 const slab = Alfa_Slab_One({ weight: '400', subsets: ['latin'], variable: '--font-slab' });
 const hand = Patrick_Hand({ weight: '400', subsets: ['latin'], variable: '--font-hand' });
+const corp = Poppins({ weight: ['500', '700', '800'], subsets: ['latin'], variable: '--font-corp' });
 
 export const metadata = {
   title: { default: SITE_NAME, template: `%s · ${SITE_NAME}` },
@@ -13,7 +14,7 @@ export const metadata = {
 
 export default function RootLayout({ children }) {
   return (
-    <html lang="en" className={`${slab.variable} ${hand.variable}`}>
+    <html lang="en" className={`${slab.variable} ${hand.variable} ${corp.variable}`}>
       <body>
         <header className="masthead">
           <Link href="/" className="logo f-slab">
