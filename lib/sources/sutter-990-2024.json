@@ -1,0 +1,1022 @@
+{
+ "filer": "Sutter Health",
+ "ein": "94-2788907",
+ "form": "990",
+ "taxYear": 2024,
+ "taxPeriodEnd": "2024-12-31",
+ "dln": "93493317111655",
+ "irsObjectId": "202503179349311165",
+ "pdfPath": "/sources/sutter-health-990-2024.pdf",
+ "pdfOriginalUrl": "https://projects.propublica.org/nonprofits/download-filing?path=IRS%2F942788907_202412_990_2026021023922006.pdf",
+ "transcription": "Transcribed by hand from the scanned filing (no text layer). Each Schedule J row was checked against Part VII: base + bonus + other reportable equals Part VII column D, related-organization pay equals column E, and the five columns sum to the stated total. All 28 rows reconcile.",
+ "partVIITotals": {
+  "fromOrg": 44970465,
+  "fromRelated": 2837086,
+  "otherComp": 7466537,
+  "page": 8
+ },
+ "peopleOver100k": {
+  "count": 3477,
+  "page": 8
+ },
+ "contractorsOver100k": {
+  "count": 561,
+  "page": 8
+ },
+ "topContractors": [
+  {
+   "name": "R1 RCM Inc",
+   "service": "Healthcare financial services",
+   "amount": 111289271
+  },
+  {
+   "name": "Aya Healthcare Inc",
+   "service": "Staffing services",
+   "amount": 98670449
+  },
+  {
+   "name": "RightSourcing Inc",
+   "service": "Staffing services",
+   "amount": 59455623
+  },
+  {
+   "name": "Entisys Solutions Inc",
+   "service": "IT services",
+   "amount": 55501383
+  },
+  {
+   "name": "Boldt Co",
+   "service": "Construction services",
+   "amount": 52567204
+  }
+ ],
+ "contractorsPage": 8,
+ "people": [
+  {
+   "name": "Warner Thomas",
+   "title": "President & CEO, SH",
+   "hoursPerWeek": 40,
+   "hoursRelated": 2,
+   "roles": [
+    "director",
+    "officer"
+   ],
+   "partVII": {
+    "fromOrg": 11323734,
+    "fromRelated": 0,
+    "otherComp": 580686,
+    "page": 14
+   },
+   "scheduleJ": {
+    "base": 2589728,
+    "bonusIncentive": 8687254,
+    "otherReportable": 46752,
+    "retirementDeferred": 476257,
+    "nontaxableBenefits": 104429,
+    "total": 11904420,
+    "relatedTotal": 0,
+    "previouslyReportedDeferred": 2970000,
+    "page": 64
+   }
+  },
+  {
+   "name": "Mark Sevco",
+   "title": "SVP, COO",
+   "hoursPerWeek": 40,
+   "hoursRelated": 21,
+   "roles": [
+    "key employee"
+   ],
+   "partVII": {
+    "fromOrg": 3326965,
+    "fromRelated": 0,
+    "otherComp": 328840,
+    "page": 14
+   },
+   "scheduleJ": {
+    "base": 1427186,
+    "bonusIncentive": 1876261,
+    "otherReportable": 23518,
+    "retirementDeferred": 280857,
+    "nontaxableBenefits": 47983,
+    "total": 3655805,
+    "relatedTotal": 0,
+    "previouslyReportedDeferred": 0,
+    "page": 64
+   }
+  },
+  {
+   "name": "Conrad Vial MD",
+   "title": "SVP, SH Network President",
+   "hoursPerWeek": 40,
+   "hoursRelated": 3,
+   "roles": [
+    "key employee"
+   ],
+   "partVII": {
+    "fromOrg": 2548796,
+    "fromRelated": 0,
+    "otherComp": 299504,
+    "page": 14
+   },
+   "scheduleJ": {
+    "base": 1156150,
+    "bonusIncentive": 1122494,
+    "otherReportable": 270152,
+    "retirementDeferred": 241357,
+    "nontaxableBenefits": 58147,
+    "total": 2848300,
+    "relatedTotal": 0,
+    "previouslyReportedDeferred": 251670,
+    "page": 64
+   }
+  },
+  {
+   "name": "Jill Ragsdale",
+   "title": "SH SVP, Chief Ppl & Cltr Ofcr",
+   "hoursPerWeek": 40,
+   "hoursRelated": 0,
+   "roles": [
+    "key employee"
+   ],
+   "partVII": {
+    "fromOrg": 1453586,
+    "fromRelated": 1128479,
+    "otherComp": 14590,
+    "page": 14
+   },
+   "scheduleJ": {
+    "base": 21442,
+    "bonusIncentive": 608821,
+    "otherReportable": 823323,
+    "retirementDeferred": 6657,
+    "nontaxableBenefits": 7933,
+    "total": 1468176,
+    "relatedTotal": 1128479,
+    "previouslyReportedDeferred": 0,
+    "page": 64
+   },
+   "severance": {
+    "amount": 823323,
+    "page": 59
+   }
+  },
+  {
+   "name": "Elizabeth Vilardo-Morgan",
+   "title": "CMO, Strat & Phil Initiatives",
+   "hoursPerWeek": 40,
+   "hoursRelated": 0,
+   "roles": [
+    "highest compensated employee"
+   ],
+   "partVII": {
+    "fromOrg": 1581984,
+    "fromRelated": 0,
+    "otherComp": 875580,
+    "page": 14
+   },
+   "scheduleJ": {
+    "base": 756069,
+    "bonusIncentive": 633593,
+    "otherReportable": 192322,
+    "retirementDeferred": 835887,
+    "nontaxableBenefits": 39693,
+    "total": 2457564,
+    "relatedTotal": 0,
+    "previouslyReportedDeferred": 169486,
+    "page": 64
+   }
+  },
+  {
+   "name": "James Conforti",
+   "title": "Former Interim Pres & CEO, SH",
+   "hoursPerWeek": 0,
+   "hoursRelated": 0,
+   "roles": [
+    "former"
+   ],
+   "partVII": {
+    "fromOrg": 1599998,
+    "fromRelated": 652731,
+    "otherComp": 0,
+    "page": 14
+   },
+   "scheduleJ": {
+    "base": 0,
+    "bonusIncentive": 0,
+    "otherReportable": 1599998,
+    "retirementDeferred": 0,
+    "nontaxableBenefits": 0,
+    "total": 1599998,
+    "relatedTotal": 652731,
+    "previouslyReportedDeferred": 0,
+    "page": 64
+   },
+   "severance": {
+    "amount": 1599998,
+    "page": 59
+   }
+  },
+  {
+   "name": "Mark Muller",
+   "title": "SVP, Prin. Consult. Pres/CEO",
+   "hoursPerWeek": 40,
+   "hoursRelated": 0,
+   "roles": [
+    "highest compensated employee"
+   ],
+   "partVII": {
+    "fromOrg": 1299669,
+    "fromRelated": 0,
+    "otherComp": 943905,
+    "page": 14
+   },
+   "scheduleJ": {
+    "base": 696105,
+    "bonusIncentive": 600000,
+    "otherReportable": 3564,
+    "retirementDeferred": 938157,
+    "nontaxableBenefits": 5748,
+    "total": 2243574,
+    "relatedTotal": 0,
+    "previouslyReportedDeferred": 0,
+    "page": 64
+   }
+  },
+  {
+   "name": "Rachael McKinney",
+   "title": "President, Sacramento Division",
+   "hoursPerWeek": 40,
+   "hoursRelated": 1,
+   "roles": [
+    "highest compensated employee"
+   ],
+   "partVII": {
+    "fromOrg": 1396095,
+    "fromRelated": 0,
+    "otherComp": 709166,
+    "page": 14
+   },
+   "scheduleJ": {
+    "base": 773885,
+    "bonusIncentive": 516057,
+    "otherReportable": 106153,
+    "retirementDeferred": 660009,
+    "nontaxableBenefits": 49157,
+    "total": 2105261,
+    "relatedTotal": 0,
+    "previouslyReportedDeferred": 80936,
+    "page": 64
+   }
+  },
+  {
+   "name": "Eugene Patrizio",
+   "title": "President, Central Valley Div.",
+   "hoursPerWeek": 40,
+   "hoursRelated": 0,
+   "roles": [
+    "highest compensated employee"
+   ],
+   "partVII": {
+    "fromOrg": 1228132,
+    "fromRelated": 0,
+    "otherComp": 675049,
+    "page": 14
+   },
+   "scheduleJ": {
+    "base": 680987,
+    "bonusIncentive": 459671,
+    "otherReportable": 87474,
+    "retirementDeferred": 634273,
+    "nontaxableBenefits": 40776,
+    "total": 1903181,
+    "relatedTotal": 0,
+    "previouslyReportedDeferred": 69001,
+    "page": 64
+   }
+  },
+  {
+   "name": "Todd Smith MD",
+   "title": "SVP, Chief Physician Executive",
+   "hoursPerWeek": 40,
+   "hoursRelated": 21,
+   "roles": [
+    "key employee"
+   ],
+   "partVII": {
+    "fromOrg": 1668636,
+    "fromRelated": 0,
+    "otherComp": 210133,
+    "page": 14
+   },
+   "scheduleJ": {
+    "base": 783478,
+    "bonusIncentive": 788917,
+    "otherReportable": 96241,
+    "retirementDeferred": 157257,
+    "nontaxableBenefits": 52876,
+    "total": 1878769,
+    "relatedTotal": 0,
+    "previouslyReportedDeferred": 70126,
+    "page": 64
+   }
+  },
+  {
+   "name": "Robert Nordgren",
+   "title": "CMO, San Francisco Division",
+   "hoursPerWeek": 40,
+   "hoursRelated": 0,
+   "roles": [
+    "highest compensated employee"
+   ],
+   "partVII": {
+    "fromOrg": 1220554,
+    "fromRelated": 0,
+    "otherComp": 651730,
+    "page": 15
+   },
+   "scheduleJ": {
+    "base": 664586,
+    "bonusIncentive": 446252,
+    "otherReportable": 109716,
+    "retirementDeferred": 603688,
+    "nontaxableBenefits": 48042,
+    "total": 1872284,
+    "relatedTotal": 0,
+    "previouslyReportedDeferred": 88774,
+    "page": 64
+   }
+  },
+  {
+   "name": "William Isenberg MD",
+   "title": "Chief Medical & Quality Off",
+   "hoursPerWeek": 40,
+   "hoursRelated": 0,
+   "roles": [
+    "key employee"
+   ],
+   "partVII": {
+    "fromOrg": 1229991,
+    "fromRelated": 0,
+    "otherComp": 630319,
+    "page": 15
+   },
+   "scheduleJ": {
+    "base": 675216,
+    "bonusIncentive": 448862,
+    "otherReportable": 105913,
+    "retirementDeferred": 596586,
+    "nontaxableBenefits": 33733,
+    "total": 1860310,
+    "relatedTotal": 0,
+    "previouslyReportedDeferred": 76812,
+    "page": 64
+   }
+  },
+  {
+   "name": "Laura Wilt",
+   "title": "SVP, Chief Digital Officer",
+   "hoursPerWeek": 40,
+   "hoursRelated": 0,
+   "roles": [
+    "key employee"
+   ],
+   "partVII": {
+    "fromOrg": 1607189,
+    "fromRelated": 0,
+    "otherComp": 234994,
+    "page": 15
+   },
+   "scheduleJ": {
+    "base": 806938,
+    "bonusIncentive": 787990,
+    "otherReportable": 12261,
+    "retirementDeferred": 177357,
+    "nontaxableBenefits": 57637,
+    "total": 1842183,
+    "relatedTotal": 0,
+    "previouslyReportedDeferred": 0,
+    "page": 64
+   }
+  },
+  {
+   "name": "Cynthia Lee",
+   "title": "SVP, Chief Strat. & Growth Off",
+   "hoursPerWeek": 40,
+   "hoursRelated": 0,
+   "roles": [
+    "key employee"
+   ],
+   "partVII": {
+    "fromOrg": 1521028,
+    "fromRelated": 0,
+    "otherComp": 184653,
+    "page": 15
+   },
+   "scheduleJ": {
+    "base": 718640,
+    "bonusIncentive": 733260,
+    "otherReportable": 69128,
+    "retirementDeferred": 140557,
+    "nontaxableBenefits": 44096,
+    "total": 1705681,
+    "relatedTotal": 0,
+    "previouslyReportedDeferred": 54402,
+    "page": 64
+   }
+  },
+  {
+   "name": "Brian Dean",
+   "title": "Former SH SVP, CFO",
+   "hoursPerWeek": 0,
+   "hoursRelated": 0,
+   "roles": [
+    "former"
+   ],
+   "partVII": {
+    "fromOrg": 1604131,
+    "fromRelated": 70498,
+    "otherComp": 0,
+    "page": 15
+   },
+   "scheduleJ": {
+    "base": 0,
+    "bonusIncentive": 642751,
+    "otherReportable": 961380,
+    "retirementDeferred": 0,
+    "nontaxableBenefits": 0,
+    "total": 1604131,
+    "relatedTotal": 70498,
+    "previouslyReportedDeferred": 0,
+    "page": 64
+   },
+   "severance": {
+    "amount": 961380,
+    "page": 59
+   }
+  },
+  {
+   "name": "Jennifer Bollinger",
+   "title": "SVP, Chief Consumer & Brand Off",
+   "hoursPerWeek": 40,
+   "hoursRelated": 0,
+   "roles": [
+    "key employee"
+   ],
+   "partVII": {
+    "fromOrg": 1405405,
+    "fromRelated": 0,
+    "otherComp": 191095,
+    "page": 15
+   },
+   "scheduleJ": {
+    "base": 683450,
+    "bonusIncentive": 676632,
+    "otherReportable": 45323,
+    "retirementDeferred": 144057,
+    "nontaxableBenefits": 47038,
+    "total": 1596500,
+    "relatedTotal": 0,
+    "previouslyReportedDeferred": 0,
+    "page": 64
+   }
+  },
+  {
+   "name": "Jacki Monson",
+   "title": "SVP, Chief Integration Officer",
+   "hoursPerWeek": 40,
+   "hoursRelated": 0,
+   "roles": [
+    "key employee"
+   ],
+   "partVII": {
+    "fromOrg": 1293739,
+    "fromRelated": 0,
+    "otherComp": 165132,
+    "page": 15
+   },
+   "scheduleJ": {
+    "base": 612598,
+    "bonusIncentive": 609939,
+    "otherReportable": 71202,
+    "retirementDeferred": 123157,
+    "nontaxableBenefits": 41975,
+    "total": 1458871,
+    "relatedTotal": 0,
+    "previouslyReportedDeferred": 49916,
+    "page": 64
+   }
+  },
+  {
+   "name": "Florence Di Benedetto",
+   "title": "Former SVP & General Counsel",
+   "hoursPerWeek": 0,
+   "hoursRelated": 0,
+   "roles": [
+    "former"
+   ],
+   "partVII": {
+    "fromOrg": 1338743,
+    "fromRelated": 38642,
+    "otherComp": 0,
+    "page": 15
+   },
+   "scheduleJ": {
+    "base": 0,
+    "bonusIncentive": 438748,
+    "otherReportable": 899995,
+    "retirementDeferred": 0,
+    "nontaxableBenefits": 0,
+    "total": 1338743,
+    "relatedTotal": 38642,
+    "previouslyReportedDeferred": 0,
+    "page": 64
+   },
+   "severance": {
+    "amount": 899995,
+    "page": 59
+   }
+  },
+  {
+   "name": "Caren Weakley",
+   "title": "SVP, Gen Coun./Asst Sec (pt-yr)",
+   "hoursPerWeek": 40,
+   "hoursRelated": 2,
+   "roles": [
+    "officer"
+   ],
+   "partVII": {
+    "fromOrg": 1302647,
+    "fromRelated": 0,
+    "otherComp": 34391,
+    "page": 15
+   },
+   "scheduleJ": {
+    "base": 779185,
+    "bonusIncentive": 500000,
+    "otherReportable": 23462,
+    "retirementDeferred": 6657,
+    "nontaxableBenefits": 27734,
+    "total": 1337038,
+    "relatedTotal": 0,
+    "previouslyReportedDeferred": 0,
+    "page": 64
+   }
+  },
+  {
+   "name": "Raju Iyer",
+   "title": "SH SVP, CFO",
+   "hoursPerWeek": 40,
+   "hoursRelated": 11,
+   "roles": [
+    "officer"
+   ],
+   "partVII": {
+    "fromOrg": 1278214,
+    "fromRelated": 0,
+    "otherComp": 33328,
+    "page": 15
+   },
+   "scheduleJ": {
+    "base": 951413,
+    "bonusIncentive": 300000,
+    "otherReportable": 26801,
+    "retirementDeferred": 0,
+    "nontaxableBenefits": 33328,
+    "total": 1311542,
+    "relatedTotal": 0,
+    "previouslyReportedDeferred": 0,
+    "page": 64
+   }
+  },
+  {
+   "name": "Pam Marino",
+   "title": "VP, CLO/Asst Sec (pt-yr)",
+   "hoursPerWeek": 40,
+   "hoursRelated": 2,
+   "roles": [
+    "officer"
+   ],
+   "partVII": {
+    "fromOrg": 996179,
+    "fromRelated": 0,
+    "otherComp": 292961,
+    "page": 16
+   },
+   "scheduleJ": {
+    "base": 489345,
+    "bonusIncentive": 446180,
+    "otherReportable": 60654,
+    "retirementDeferred": 275705,
+    "nontaxableBenefits": 17256,
+    "total": 1289140,
+    "relatedTotal": 0,
+    "previouslyReportedDeferred": 49383,
+    "page": 65
+   }
+  },
+  {
+   "name": "Grace Davis",
+   "title": "SVP, Chief Ext Affairs Officer",
+   "hoursPerWeek": 40,
+   "hoursRelated": 0,
+   "roles": [
+    "former"
+   ],
+   "partVII": {
+    "fromOrg": 1129826,
+    "fromRelated": 0,
+    "otherComp": 131918,
+    "page": 16
+   },
+   "scheduleJ": {
+    "base": 603598,
+    "bonusIncentive": 419399,
+    "otherReportable": 106829,
+    "retirementDeferred": 84957,
+    "nontaxableBenefits": 46961,
+    "total": 1261744,
+    "relatedTotal": 0,
+    "previouslyReportedDeferred": 93726,
+    "page": 65
+   }
+  },
+  {
+   "name": "Theresa Frei",
+   "title": "Former CEO, SVMF",
+   "hoursPerWeek": 0,
+   "hoursRelated": 0,
+   "roles": [
+    "former"
+   ],
+   "partVII": {
+    "fromOrg": 982821,
+    "fromRelated": 65755,
+    "otherComp": 0,
+    "page": 16
+   },
+   "scheduleJ": {
+    "base": 0,
+    "bonusIncentive": 0,
+    "otherReportable": 982821,
+    "retirementDeferred": 0,
+    "nontaxableBenefits": 0,
+    "total": 982821,
+    "relatedTotal": 65755,
+    "previouslyReportedDeferred": 0,
+    "page": 65
+   },
+   "severance": {
+    "amount": 982821,
+    "page": 59
+   }
+  },
+  {
+   "name": "Ginger Chappell",
+   "title": "SH VP, Chf Ethics & Comp Off",
+   "hoursPerWeek": 40,
+   "hoursRelated": 0,
+   "roles": [
+    "former"
+   ],
+   "partVII": {
+    "fromOrg": 632403,
+    "fromRelated": 0,
+    "otherComp": 278563,
+    "page": 16
+   },
+   "scheduleJ": {
+    "base": 391342,
+    "bonusIncentive": 192930,
+    "otherReportable": 48131,
+    "retirementDeferred": 250657,
+    "nontaxableBenefits": 27906,
+    "total": 910966,
+    "relatedTotal": 0,
+    "previouslyReportedDeferred": 41446,
+    "page": 65
+   }
+  },
+  {
+   "name": "Sarah Krevans",
+   "title": "Emeritus CEO, Sutter Health",
+   "hoursPerWeek": 0,
+   "hoursRelated": 0,
+   "roles": [
+    "former"
+   ],
+   "partVII": {
+    "fromOrg": 0,
+    "fromRelated": 880981,
+    "otherComp": 0,
+    "page": 16
+   },
+   "scheduleJ": {
+    "base": 0,
+    "bonusIncentive": 0,
+    "otherReportable": 0,
+    "retirementDeferred": 0,
+    "nontaxableBenefits": 0,
+    "total": 0,
+    "relatedTotal": 880981,
+    "previouslyReportedDeferred": 0,
+    "page": 65
+   }
+  },
+  {
+   "name": "Dominic Nakis",
+   "title": "SH Interim CFO",
+   "hoursPerWeek": 40,
+   "hoursRelated": 12,
+   "roles": [
+    "officer"
+   ],
+   "partVII": {
+    "fromOrg": 619278,
+    "fromRelated": 0,
+    "otherComp": 0,
+    "page": 16
+   },
+   "scheduleJ": {
+    "base": 619278,
+    "bonusIncentive": 0,
+    "otherReportable": 0,
+    "retirementDeferred": 0,
+    "nontaxableBenefits": 0,
+    "total": 619278,
+    "relatedTotal": 0,
+    "previouslyReportedDeferred": 0,
+    "page": 65
+   }
+  },
+  {
+   "name": "Ed Erwin",
+   "title": "Snr Dir, Real Estate/Asst Sec",
+   "hoursPerWeek": 40,
+   "hoursRelated": 0,
+   "roles": [
+    "officer"
+   ],
+   "partVII": {
+    "fromOrg": 323985,
+    "fromRelated": 0,
+    "otherComp": 90121,
+    "page": 16
+   },
+   "scheduleJ": {
+    "base": 265527,
+    "bonusIncentive": 50769,
+    "otherReportable": 7689,
+    "retirementDeferred": 63573,
+    "nontaxableBenefits": 26548,
+    "total": 414106,
+    "relatedTotal": 0,
+    "previouslyReportedDeferred": 50769,
+    "page": 65
+   }
+  },
+  {
+   "name": "Jeremy Eaves",
+   "title": "Former CEO, Sutter Shar. Serv.",
+   "hoursPerWeek": 0,
+   "hoursRelated": 0,
+   "roles": [
+    "former"
+   ],
+   "partVII": {
+    "fromOrg": 87451,
+    "fromRelated": 148069,
+    "otherComp": 0,
+    "page": 16
+   },
+   "scheduleJ": {
+    "base": 0,
+    "bonusIncentive": 0,
+    "otherReportable": 87451,
+    "retirementDeferred": 0,
+    "nontaxableBenefits": 0,
+    "total": 87451,
+    "relatedTotal": 148069,
+    "previouslyReportedDeferred": 0,
+    "page": 65
+   },
+   "severance": {
+    "amount": 87451,
+    "page": 59
+   }
+  },
+  {
+   "name": "Ken McNeeley",
+   "title": "Director/Chair",
+   "hoursPerWeek": 10,
+   "hoursRelated": 0,
+   "roles": [
+    "director",
+    "officer"
+   ],
+   "partVII": {
+    "fromOrg": 72708,
+    "fromRelated": 0,
+    "otherComp": 0,
+    "page": 16
+   }
+  },
+  {
+   "name": "Patrick Blake",
+   "title": "Director/Chair Fin Committee",
+   "hoursPerWeek": 10,
+   "hoursRelated": 0,
+   "roles": [
+    "director",
+    "officer"
+   ],
+   "partVII": {
+    "fromOrg": 61042,
+    "fromRelated": 0,
+    "otherComp": 0,
+    "page": 16
+   }
+  },
+  {
+   "name": "Gary Caine",
+   "title": "Director",
+   "hoursPerWeek": 7,
+   "hoursRelated": 0,
+   "roles": [
+    "director"
+   ],
+   "partVII": {
+    "fromOrg": 61042,
+    "fromRelated": 0,
+    "otherComp": 0,
+    "page": 17
+   }
+  },
+  {
+   "name": "Barry Dennis",
+   "title": "Director",
+   "hoursPerWeek": 7,
+   "hoursRelated": 0,
+   "roles": [
+    "director"
+   ],
+   "partVII": {
+    "fromOrg": 61042,
+    "fromRelated": 0,
+    "otherComp": 0,
+    "page": 17
+   }
+  },
+  {
+   "name": "Rebecca Saeger",
+   "title": "Director",
+   "hoursPerWeek": 7,
+   "hoursRelated": 0,
+   "roles": [
+    "director"
+   ],
+   "partVII": {
+    "fromOrg": 61042,
+    "fromRelated": 0,
+    "otherComp": 0,
+    "page": 17
+   }
+  },
+  {
+   "name": "Cheryl Scott",
+   "title": "Director/Secretary",
+   "hoursPerWeek": 10,
+   "hoursRelated": 0,
+   "roles": [
+    "director",
+    "officer"
+   ],
+   "partVII": {
+    "fromOrg": 61042,
+    "fromRelated": 0,
+    "otherComp": 0,
+    "page": 17
+   }
+  },
+  {
+   "name": "Helen Thomson",
+   "title": "Director",
+   "hoursPerWeek": 7,
+   "hoursRelated": 0,
+   "roles": [
+    "director"
+   ],
+   "partVII": {
+    "fromOrg": 61042,
+    "fromRelated": 0,
+    "otherComp": 0,
+    "page": 17
+   }
+  },
+  {
+   "name": "I-Mei Hsiu MD",
+   "title": "Director",
+   "hoursPerWeek": 7,
+   "hoursRelated": 0,
+   "roles": [
+    "director"
+   ],
+   "partVII": {
+    "fromOrg": 55208,
+    "fromRelated": 0,
+    "otherComp": 0,
+    "page": 17
+   }
+  },
+  {
+   "name": "Deborah Kilpatrick",
+   "title": "Director",
+   "hoursPerWeek": 7,
+   "hoursRelated": 0,
+   "roles": [
+    "director"
+   ],
+   "partVII": {
+    "fromOrg": 55208,
+    "fromRelated": 0,
+    "otherComp": 0,
+    "page": 17
+   }
+  },
+  {
+   "name": "Kavita Patankar MD",
+   "title": "Director",
+   "hoursPerWeek": 7,
+   "hoursRelated": 0,
+   "roles": [
+    "director"
+   ],
+   "partVII": {
+    "fromOrg": 55208,
+    "fromRelated": 0,
+    "otherComp": 0,
+    "page": 17
+   }
+  },
+  {
+   "name": "Willa Seldon",
+   "title": "Director",
+   "hoursPerWeek": 7,
+   "hoursRelated": 0,
+   "roles": [
+    "director"
+   ],
+   "partVII": {
+    "fromOrg": 55208,
+    "fromRelated": 0,
+    "otherComp": 0,
+    "page": 17
+   }
+  },
+  {
+   "name": "Anthony Wagner",
+   "title": "Director",
+   "hoursPerWeek": 7,
+   "hoursRelated": 0,
+   "roles": [
+    "director"
+   ],
+   "partVII": {
+    "fromOrg": 55208,
+    "fromRelated": 0,
+    "otherComp": 0,
+    "page": 17
+   }
+  },
+  {
+   "name": "Herbert Barlow",
+   "title": "Director",
+   "hoursPerWeek": 7,
+   "hoursRelated": 0,
+   "roles": [
+    "director"
+   ],
+   "partVII": {
+    "fromOrg": 0,
+    "fromRelated": 0,
+    "otherComp": 0,
+    "page": 18
+   }
+  },
+  {
+   "name": "Andrew Dickinson",
+   "title": "Director",
+   "hoursPerWeek": 7,
+   "hoursRelated": 0,
+   "roles": [
+    "director"
+   ],
+   "partVII": {
+    "fromOrg": 0,
+    "fromRelated": 0,
+    "otherComp": 0,
+    "page": 18
+   }
+  }
+ ]
+}

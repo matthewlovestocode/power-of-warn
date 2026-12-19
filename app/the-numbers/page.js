@@ -1,5 +1,7 @@
 import Link from 'next/link';
 import { getSutterFilings, API_DOCS, TERMS_URL, IRS_SEARCH_URL } from '../../lib/sources/propublica';
+import OfficerPay from '../../components/OfficerPay';
+import f990 from '../../lib/sources/sutter-990-2024.json';
 
 export const metadata = {
   title: 'The Numbers',
@@ -96,6 +98,8 @@ export default async function TheNumbers() {
         </p>
       </section>
 
+      <OfficerPay />
+
       <section aria-labelledby="by-year">
         <h2 id="by-year">Year by year</h2>
         <FilingTable org={parent} />
@@ -122,6 +126,10 @@ export default async function TheNumbers() {
           <li><strong>“Pay to current officers, directors and key employees” is a total for several people</strong>, not one salary. Each person’s pay is broken out in Schedule J of the PDF.</li>
           <li><strong>Don’t add the returns together.</strong> Money moves between the parent and its affiliates, and the same executives can be reported on more than one return.</li>
           <li><strong>“Revenue left over after expenses”</strong> is total revenue minus total expenses as reported on the return. It is not the system’s audited operating margin.</li>
+          <li><strong>The officer and director figures were copied by hand</strong> from the scanned {f990.taxYear} return, which has no searchable text. Every Schedule J row was checked against Part VII: the three pay columns add up to the Part VII figure for that person, and all 28 rows match.</li>
+          <li><strong>The return’s own Part VII total doesn’t equal the sum of its rows.</strong> Line 1d on <a href={`${f990.pdfPath}#page=${f990.partVIITotals.page}`} target="_blank" rel="noopener noreferrer">page {f990.partVIITotals.page}</a> reports {full(f990.partVIITotals.fromOrg)}; the rows listed add up to more. This page shows each row as filed.</li>
+          <li><strong>The headline “paid to current officers” figure comes from ProPublica’s summary of the return</strong>, which uses a different line from the Part VII table, so the two don’t match exactly.</li>
+          <li><strong>Schedule J’s “Total” includes retirement contributions and benefits</strong>, not just salary. Its last column, pay reported as deferred on an earlier return, is already counted and isn’t added again here.</li>
           <li>Figures are reproduced as filed. ProPublica notes that the data may contain errors or omissions; the PDFs are the authoritative copy.</li>
         </ul>
       </section>
@@ -145,6 +153,11 @@ export default async function TheNumbers() {
             </li>
           ))}
         </ul>
+        <p>
+          Officer and director pay: <a href={f990.pdfPath} target="_blank" rel="noopener noreferrer">Sutter Health Form 990, tax year {f990.taxYear}</a> (PDF,
+          as filed with the IRS; DLN {f990.dln}), Part VII and Schedule J. Our copy was downloaded from{' '}
+          <a href={f990.pdfOriginalUrl} target="_blank" rel="noopener noreferrer">ProPublica</a>.
+        </p>
         <p>
           To check a return with the IRS directly, search by EIN in the IRS{' '}
           <a href={IRS_SEARCH_URL} target="_blank" rel="noopener noreferrer">Tax Exempt Organization Search</a>.

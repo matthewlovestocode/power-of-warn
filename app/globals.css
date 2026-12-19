@@ -122,3 +122,25 @@ footer a { color: var(--s-aqua); }
 .notes li, .sources li { margin: 6px 0; }
 .sources { font-size: 15px; }
 .nowrap { white-space: nowrap; }
+
+/* Officer pay: CEO spotlight, filing crops, people table */
+.spotlight { display: grid; gap: 16px; margin: 16px 0 6px; padding: 18px; background: #fff; border: 2px solid var(--s-mint); border-left: 8px solid var(--red); border-radius: 14px; }
+.spotlight p { margin: 0; }
+.spotlight-name { font-weight: 800; color: var(--s-dark); font-size: 17px; }
+.spotlight .stat-num { font-size: clamp(30px, 7vw, 44px); }
+.breakdown { margin: 8px 0 0; padding-left: 20px; font-size: 15px; }
+.filing-crop { margin: 0; }
+.filing-crop img { display: block; width: 100%; height: auto; border: 1px solid #b9d6d2; border-radius: 6px; background: #fff; }
+.filing-crop figcaption { font-size: 12.5px; color: #4a6764; margin-top: 4px; }
+.filings.people tbody th { text-align: left; white-space: normal; min-width: 220px; }
+.people .who { display: block; font-weight: 700; color: var(--s-dark); }
+.what { font-size: 12.5px; font-weight: 500; color: #5b7673; }
+.people .what { display: block; }
+.tag { display: inline-block; margin-left: 6px; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: #fff; background: #7a8f8c; border-radius: 999px; padding: 1px 7px; vertical-align: 1px; }
+.people .total { font-weight: 800; color: var(--s-dark); }
+.notes.compact li { margin: 3px 0; }
+.board { list-style: none; padding: 0; margin: 8px 0 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 6px 24px; font-size: 14.5px; }
+.board li > span:last-child { text-align: right; white-space: nowrap; }
+.board li { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; border-bottom: 1px dashed #c8e6e1; padding: 4px 0; }
+.filing-crop.narrow { max-width: 560px; }
+.filings.contractors td { text-align: left; } .filings.contractors td:last-child { text-align: right; }
