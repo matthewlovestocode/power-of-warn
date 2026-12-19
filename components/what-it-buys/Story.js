@@ -126,7 +126,7 @@ export default function Story({ f }) {
         </div>
       </section>
 
-      <section ref={S(4)} className="beat">
+      <section ref={S(4)} className="beat beat-fly">
         <div className="card">
           <p className="big">{mil(staffing.total)}</p>
           <p>

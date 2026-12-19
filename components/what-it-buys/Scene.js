@@ -1,10 +1,11 @@
 'use client';
 // 3D backdrop for the "What would it buy?" story. Beats are stacked down the y axis, one every GAP units;
 // the camera follows scroll progress (a ref from Story, so scrolling never re-renders React).
-// Scale: one brick = $100,000; one figure = one nurse-year. Shapes are deliberately simple for this first pass.
-import { useLayoutEffect, useMemo, useRef } from 'react';
-import { Canvas, useFrame, useThree } from '@react-three/fiber';
+// Scale: one brick = $100,000; one figure = one nurse-year. The nurse is a Blender model; other shapes are still simple.
+import { Suspense, useLayoutEffect, useMemo, useRef } from 'react';
+import { Canvas, useFrame, useLoader, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
 const GAP = 40;
 const BRICK = 100_000;
@@ -110,42 +111,121 @@ function TopBricks({ positions, matRef, gradient }) {
 }
 
 // Rows of nurse figures that pop up, from the middle outwards, as `progress` moves from `from` to `to`.
+// Nurse figures, modelled in Blender (art/build_nurse.py -> public/models/nurse.glb). The model comes in parts so
+// each copy can get its own scrubs, skin and hair colour and one of four hairstyles, all in a handful of draw calls.
+const NURSE_GLB = '/models/nurse.glb';
+const STYLES = ['bun', 'short', 'pony', 'puff'];
+const SCRUBS = ['#0a8a84', '#0a8a84', '#0a8a84', '#12a399', '#2c4a8a', '#4a7fc1', '#7a2a4a', '#3d6b5a'];
+const HAIR = ['#15100d', '#15100d', '#2a1a12', '#3b2416', '#6b4226', '#8a5a2b', '#c9a66b', '#9a9a9a'];
+const INK = '#17302d';
+
+function useNurseParts() {
+  const gltf = useLoader(GLTFLoader, NURSE_GLB);
+  return useMemo(() => {
+    const geo = n => gltf.scene.getObjectByName(n).geometry;
+    return { scrubs: geo('Nurse_scrubs'), skin: geo('Nurse_skin'), trim: geo('Nurse_trim'), hair: STYLES.map(s => geo('Nurse_hair_' + s)) };
+  }, [gltf]);
+}
+
+// Cartoon outline: the same shape drawn again, pushed out along its normals, inside-out, in ink.
+function useInk() {
+  return useMemo(() => {
+    const m = new THREE.MeshBasicMaterial({ color: INK, side: THREE.BackSide });
+    m.onBeforeCompile = sh => {
+      sh.vertexShader = sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  transformed += normalize( normal ) * 0.022;');
+    };
+    m.customProgramCacheKey = () => 'nurse-ink';
+    return m;
+  }, []);
+}
+
 function Nurses({ count, cols, spacing = 1.3, progress, from, to, gradient, y = 0 }) {
-  const body = useRef();
-  const head = useRef();
+  const parts = useNurseParts();
+  const ink = useInk();
+  const mats = useMemo(() => ({
+    tint: new THREE.MeshToonMaterial({ color: '#ffffff', gradientMap: gradient }),
+    trim: new THREE.MeshToonMaterial({ color: '#ffffff', gradientMap: gradient, vertexColors: true }),
+  }), [gradient]);
   const pos = useMemo(() => gridLayout(count, cols, spacing), [count, cols, spacing]);
   const delay = useMemo(() => {
     const d = pos.map(([x, , z]) => Math.hypot(x, z));
     const max = Math.max(...d, 1);
     return d.map(v => v / max);
   }, [pos]);
+  const looks = useMemo(() => {
+    const r = rng(count * 31 + 5);
+    const pick = a => a[Math.floor(r() * a.length)];
+    return pos.map(() => ({
+      style: Math.floor(r() * STYLES.length), scrub: pick(SCRUBS), skin: pick(SKIN), hair: pick(HAIR),
+      yaw: (r() - 0.5) * 0.7, h: 0.93 + r() * 0.13, phase: r() * Math.PI * 2,
+    }));
+  }, [pos, count]);
+
+  // One instanced mesh per part; `ids` lists which figures it draws, `color` tints them.
+  const layers = useMemo(() => {
+    const all = looks.map((_, i) => i);
+    const byStyle = STYLES.map((_, k) => all.filter(i => looks[i].style === k));
+    const solid = [
+      { geo: parts.scrubs, mat: mats.tint, ids: all, color: l => l.scrub },
+      { geo: parts.skin, mat: mats.tint, ids: all, color: l => l.skin },
+      { geo: parts.trim, mat: mats.trim, ids: all },
+      ...parts.hair.map((geo, k) => ({ geo, mat: mats.tint, ids: byStyle[k], color: l => l.hair })),
+    ];
+    const outline = [parts.scrubs, parts.skin, ...parts.hair].map((geo, k) => ({ geo, mat: ink, ids: k < 2 ? all : byStyle[k - 2] }));
+    return [...solid, ...outline].filter(l => l.ids.length);
+  }, [looks, parts, mats, ink]);
+
+  const refs = useRef([]);
+  const figure = useMemo(() => looks.map(() => new THREE.Matrix4()), [looks]);
+  const radius = useMemo(() => Math.hypot(cols * spacing, Math.ceil(count / cols) * spacing) / 2 + 2, [count, cols, spacing]);
+
   useLayoutEffect(() => {
-    const rand = rng(count + 7);
     const c = new THREE.Color();
-    for (let i = 0; i < count; i++) head.current.setColorAt(i, c.set(SKIN[Math.floor(rand() * SKIN.length)]));
-    head.current.instanceColor.needsUpdate = true;
-  }, [count]);
-  useFrame(() => {
-    const t = clamp01((progress.current - from) / (to - from));
-    for (let i = 0; i < count; i++) {
+    layers.forEach((l, k) => {
+      const m = refs.current[k];
+      if (!m) return;
+      // Instances move every frame, so give culling a fixed sphere around the whole crowd.
+      m.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 1, 0), radius);
+      const hidden = new THREE.Matrix4().makeScale(1e-4, 1e-4, 1e-4);
+      for (let j = 0; j < l.ids.length; j++) m.setMatrixAt(j, hidden);
+      m.instanceMatrix.needsUpdate = true;
+      if (l.color) {
+        l.ids.forEach((id, j) => m.setColorAt(j, c.set(l.color(looks[id]))));
+        m.instanceColor.needsUpdate = true;
+      }
+    });
+  }, [layers, looks, radius]);
+
+  const obj = useMemo(() => new THREE.Object3D(), []);
+  useFrame(({ clock }) => {
+    const p = progress.current;
+    if (p < from - 1.2 || p > to + 1.6) return; // off screen: leave them be
+    const t = clamp01((p - from) / (to - from));
+    const time = clock.getElapsedTime();
+    for (let i = 0; i < looks.length; i++) {
+      const L = looks[i];
       const s = smooth(clamp01(t * 1.7 - delay[i] * 0.7));
+      const pop = Math.max(1e-4, s + Math.sin(s * Math.PI) * 0.18); // a little overshoot as each one appears
       const [x, , z] = pos[i];
-      place(body.current, i, x, 0.62 * s, z, s);
-      place(head.current, i, x, 1.38 * s, z, s);
+      obj.position.set(x, 0, z);
+      obj.rotation.set(0, L.yaw + Math.sin(time * 1.3 + L.phase) * 0.05 * s, 0);
+      obj.scale.set(pop, pop * L.h, pop);
+      obj.updateMatrix();
+      figure[i].copy(obj.matrix);
     }
-    body.current.instanceMatrix.needsUpdate = true;
-    head.current.instanceMatrix.needsUpdate = true;
+    layers.forEach((l, k) => {
+      const m = refs.current[k];
+      if (!m) return;
+      for (let j = 0; j < l.ids.length; j++) m.setMatrixAt(j, figure[l.ids[j]]);
+      m.instanceMatrix.needsUpdate = true;
+    });
   });
+
   return (
     <group position={[0, y, 0]}>
-      <instancedMesh ref={body} args={[null, null, count]}>
-        <capsuleGeometry args={[0.3, 0.55, 4, 10]} />
-        <meshToonMaterial color={C.nurse} gradientMap={gradient} />
-      </instancedMesh>
-      <instancedMesh ref={head} args={[null, null, count]}>
-        <sphereGeometry args={[0.25, 14, 10]} />
-        <meshToonMaterial color="#ffffff" gradientMap={gradient} />
-      </instancedMesh>
+      {layers.map((l, k) => (
+        <instancedMesh key={k} ref={el => { refs.current[k] = el; }} args={[l.geo, l.mat, l.ids.length]} />
+      ))}
     </group>
   );
 }
@@ -218,17 +298,22 @@ function BigPile({ total, compare, progress, from, to, beat, gradient }) {
   const positions = useMemo(() => stackLayout(n, 8, 6), [n]);
   const small = useMemo(() => stackLayout(Math.round(compare / BRICK), 5, 3), [compare]);
   const g = useRef();
+  const ceo = useRef();
   useFrame(() => {
     const t = span(progress.current, from, to);
     g.current.position.y = by(beat) + (1 - t) * 30;
     g.current.visible = progress.current > from;
+    // The CEO's pile grows in with the big one, so it can't be seen from the scene above.
+    const k = span(progress.current, from - 0.1, from + 0.3);
+    ceo.current.scale.setScalar(Math.max(k, 1e-4));
+    ceo.current.visible = k > 0.001;
   });
   return (
     <>
       <group ref={g} position={[-3, by(beat) + 30, -4]} visible={false}>
         <Bricks positions={positions} color={C.bill} gradient={gradient} />
       </group>
-      <group position={[9, by(beat), 2]}>
+      <group ref={ceo} position={[9, by(beat), 2]} visible={false}>
         <Bricks positions={small} color={C.bonus} gradient={gradient} />
       </group>
     </>
@@ -352,10 +437,39 @@ const SHOTS = [
   { pos: [0, 3.5, 17], look: [0, 2, 0] },   // 1 CEO pile
   { pos: [0, 7, 17], look: [0, 0.5, 0] },   // 2 nurses
   { pos: [0, 14, 46], look: [0, 13, 0] },   // 3 exec tower
-  { pos: [0, 22, 40], look: [0, 0, 0] },    // 4 staffing nurses
+  { pos: [0, 27, 38], look: [0, 0, -3] },   // 4 staffing nurses (reached by the fly-through below)
   { pos: [0, 11, 46], look: [0, 9, 0] },    // 5 investment pile
   { pos: [0, 8, 44], look: [0, 6, 0] },     // 6 hospital
 ];
+
+// Between the tower (3) and the staffing crowd (4) the camera doesn't just glide: it swoops down to eye level,
+// flies along an aisle through the 624 nurses, then cranes up and back to show the whole field.
+// Positions are relative to beat 4's ground. Columns sit every 1.15 units with one at x = 0, so x = 0.575 is an aisle.
+const AISLE = 0.575;
+const FLY = { drop: 0.28, through: 0.62 }; // fractions of the 3 -> 4 scroll
+const lerp3 = (out, a, b, t) => out.set(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t);
+
+function flyThrough(u, pos, look) {
+  const tower = SHOTS[3], end = SHOTS[4];
+  const towerPos = [tower.pos[0], tower.pos[1] + GAP, tower.pos[2]], towerLook = [tower.look[0], tower.look[1] + GAP, tower.look[2]];
+  const enter = [AISLE, 1.5, 20], exit = [AISLE, 1.45, -6];
+  if (u < FLY.drop) {
+    const t = smooth(u / FLY.drop);
+    lerp3(pos, towerPos, enter, t);
+    lerp3(look, towerLook, [AISLE, 1.3, 0], t);
+  } else if (u < FLY.through) {
+    const v = (u - FLY.drop) / (FLY.through - FLY.drop);
+    lerp3(pos, enter, exit, v);
+    pos.x += Math.sin(v * Math.PI * 2) * 0.1; // a slight weave down the aisle
+    look.set(pos.x, 1.2, pos.z - 10);
+  } else {
+    const t = smooth((u - FLY.through) / (1 - FLY.through));
+    // Crane: rise quickly, pull back more slowly, so the field opens up beneath.
+    pos.set(exit[0] + (end.pos[0] - exit[0]) * t, exit[1] + (end.pos[1] - exit[1]) * Math.sqrt(t), exit[2] + (end.pos[2] - exit[2]) * t * t);
+    lerp3(look, [AISLE, 1.2, exit[2] - 10], end.look, t);
+  }
+  pos.y += by(4); look.y += by(4);
+}
 
 function Rig({ progress }) {
   const { camera, size } = useThree();
@@ -363,34 +477,48 @@ function Rig({ progress }) {
   useFrame((_, dt) => {
     const q = Math.max(0, Math.min(SHOTS.length - 1, progress.current));
     const k = Math.min(Math.floor(q), SHOTS.length - 2);
-    const t = smooth(clamp01(q - k));
-    const a = SHOTS[k], b = SHOTS[k + 1];
-    const lerp = (u, v) => u + (v - u) * t;
-    const y0 = by(k), y1 = by(k + 1);
-    want.pos.set(lerp(a.pos[0], b.pos[0]), lerp(y0 + a.pos[1], y1 + b.pos[1]), lerp(a.pos[2], b.pos[2]));
-    want.look.set(lerp(a.look[0], b.look[0]), lerp(y0 + a.look[1], y1 + b.look[1]), lerp(a.look[2], b.look[2]));
+    if (k === 3) {
+      flyThrough(q - 3, want.pos, want.look);
+    } else {
+      const t = smooth(clamp01(q - k));
+      const a = SHOTS[k], b = SHOTS[k + 1];
+      const lerp = (u, v) => u + (v - u) * t;
+      const y0 = by(k), y1 = by(k + 1);
+      want.pos.set(lerp(a.pos[0], b.pos[0]), lerp(y0 + a.pos[1], y1 + b.pos[1]), lerp(a.pos[2], b.pos[2]));
+      want.look.set(lerp(a.look[0], b.look[0]), lerp(y0 + a.look[1], y1 + b.look[1]), lerp(a.look[2], b.look[2]));
+    }
+    // The framing tweaks below would steer the camera into the crowd, so they fade out while it is in there.
+    const w = 1 - span(q, 3.12, 3.28) * (1 - span(q, 3.7, 3.95));
     // Tall, narrow screens: pull back so tall things (the tower, the big pile) still fit.
     if (camera.aspect < 1.2) {
-      const m = Math.pow(1.2 / camera.aspect, 0.85);
+      const m = 1 + (Math.pow(1.2 / camera.aspect, 0.85) - 1) * w;
       want.pos.sub(want.look).multiplyScalar(m).add(want.look);
     }
     // On phones the card sits low, so drop the camera and the objects land in the top third.
     if (size.width < 700) {
       const half = want.pos.distanceTo(want.look) * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
-      want.pos.y -= half * 0.5; want.look.y -= half * 0.5;
+      want.pos.y -= half * 0.5 * w; want.look.y -= half * 0.5 * w;
     }
     // On wide screens the text sits on the left, so slide the view left and the objects land right of centre.
     if (size.width >= 700) {
       const dist = want.pos.distanceTo(want.look);
-      const shift = dist * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.aspect * 0.42;
+      const shift = dist * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.aspect * 0.42 * w;
       want.pos.x -= shift; want.look.x -= shift;
     }
-    const f = 1 - Math.exp(-dt * 4);
+    // Follow a little more tightly inside the crowd so the camera doesn't cut corners through anyone.
+    const f = 1 - Math.exp(-dt * (w < 0.5 ? 8 : 4));
     camera.position.lerp(want.pos, f);
     want.cur.lerp(want.look, f);
     camera.lookAt(want.cur);
   });
   return null;
+}
+
+// Keeps something hidden until the reader scrolls near it, so it can't be glimpsed from an earlier scene.
+function ShowAfter({ progress, at, children }) {
+  const g = useRef();
+  useFrame(() => { g.current.visible = progress.current > at; });
+  return <group ref={g} visible={false}>{children}</group>;
 }
 
 // ---------- scene ----------
@@ -419,11 +547,15 @@ function World({ progress, f }) {
 
       <Hospital position={[0, by(0), -6]} scale={0.8} gradient={gradient} />
       <CeoPile total={f.ceo.total} bonus={f.ceo.bonus} progress={progress} gradient={gradient} />
-      <Nurses count={f.ceo.nurses} cols={10} progress={progress} from={1.5} to={2.05} y={by(2)} gradient={gradient} />
       <ExecTower pays={f.execs.pays} severanceCount={f.execs.severanceCount} progress={progress} gradient={gradient} />
-      <Nurses count={f.staffing.nurses} cols={25} spacing={1.15} progress={progress} from={3.45} to={4.05} y={by(4)} gradient={gradient} />
+      <Suspense fallback={null}>
+        <Nurses count={f.ceo.nurses} cols={10} progress={progress} from={1.5} to={2.05} y={by(2)} gradient={gradient} />
+        <Nurses count={f.staffing.nurses} cols={25} spacing={1.15} progress={progress} from={3.02} to={3.3} y={by(4)} gradient={gradient} />
+      </Suspense>
       <BigPile total={f.investment.total} compare={f.ceo.total} progress={progress} from={4.4} to={5.0} beat={5} gradient={gradient} />
-      <Hospital position={[0, by(6), -4]} gradient={gradient} />
+      <ShowAfter progress={progress} at={4.5}>
+        <Hospital position={[0, by(6), -4]} gradient={gradient} />
+      </ShowAfter>
     </>
   );
 }
