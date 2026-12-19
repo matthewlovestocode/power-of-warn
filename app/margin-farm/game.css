@@ -7,8 +7,12 @@
   -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent;
 }
 .game button, .game a.btn { touch-action: manipulation; font: inherit; color: inherit; cursor: pointer; }
-.game-title { display: flex; align-items: center; gap: 8px; margin: 0 0 2px; font-size: 30px; font-weight: 800; letter-spacing: -.02em; color: var(--s-teal); }
-.game-title svg { width: 58px; height: 29px; fill: none; stroke: var(--s-aqua); stroke-width: 3.5; stroke-linecap: round; stroke-linejoin: round; }
+.game-title { display: flex; align-items: center; gap: 8px; margin: 0 0 2px; white-space: nowrap; font-size: clamp(23px, 6.8vw, 30px); font-weight: 800; letter-spacing: -.02em; color: var(--s-teal); }
+.game-title > svg { width: clamp(38px, 11vw, 58px); height: auto; flex: none; fill: none; stroke: var(--s-aqua); stroke-width: 3.5; stroke-linecap: round; stroke-linejoin: round; }
+.sound { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 6px 14px; border: 2px solid var(--s-teal); border-radius: 999px; background: #fff;
+  font-size: 13px !important; font-weight: 700 !important; letter-spacing: 0; color: var(--s-dark) !important; white-space: nowrap; }
+.game-title .sound svg { width: 20px; height: 20px; stroke: var(--s-dark); stroke-width: 2; }
+.game-title .sound svg path:first-child { fill: var(--s-dark); }
 .game-pitch { margin: 0 0 12px; font-size: 15px; font-weight: 500; color: #37524f; }
 
 .hud { position: sticky; top: 0; z-index: 5; background: var(--s-dark); color: #fff; border-radius: 16px; padding: 12px 16px 14px; box-shadow: 0 6px 18px rgba(4,80,74,.3); }
@@ -31,6 +35,8 @@
 .nurse.strong { fill: var(--red); stroke: var(--ink); }
 
 .code { margin: 0 0 10px; padding: 8px 12px; min-height: 38px; font-size: 13.5px; font-weight: 500; line-height: 1.35; border-radius: 10px; border-left: 6px solid var(--s-teal); background: var(--s-mint); }
+.code.call { border-color: #1e64ff; background: #dfe9ff; animation: codepulse 1.3s linear infinite; }
+@keyframes codepulse { 50% { background: #b9cfff; } }
 .code.saved { border-color: #2a5fa8; background: #e3ecf8; }
 .code.lost { border-color: #c5222b; background: #f9dcdc; }
 .code b { font-weight: 800; letter-spacing: .03em; }
@@ -86,3 +92,18 @@
 
 @media (min-width: 620px) { .shop { grid-template-columns: 1fr 1fr; } .tapbar { margin-left: 0; margin-right: 0; padding-left: 0; padding-right: 0; } .cartoon.boss { opacity: .24; } }
 @media (prefers-reduced-motion: reduce) { .pop { animation: none; display: none; } .bar i { transition: none; } }
+
+/* Emergency lights behind the game: a rotating blue beacon while a code blue is called, a red one the moment a patient is lost.
+   Two beams per 1.3s turn keeps the flashing under two per second. */
+.light { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; opacity: 0; --beam: 30, 100, 255; }
+.light::before { content: ''; position: absolute; left: 50%; top: 50%; width: 240vmax; height: 240vmax; margin: -120vmax 0 0 -120vmax;
+  background: conic-gradient(rgba(var(--beam), 0) 0deg, rgba(var(--beam), .8) 45deg, rgba(var(--beam), 0) 90deg, rgba(var(--beam), 0) 180deg, rgba(var(--beam), .8) 225deg, rgba(var(--beam), 0) 270deg);
+  animation: beacon 1.3s linear infinite; }
+.light.call { opacity: 1; background: rgba(30, 100, 255, .16); }
+.light.lost { --beam: 215, 25, 35; background: rgba(215, 25, 35, .3); animation: lostfade 3.5s ease-out forwards; }
+@keyframes beacon { to { transform: rotate(360deg); } }
+@keyframes lostfade { 0%, 35% { opacity: 1; } 100% { opacity: 0; } }
+.game:has(.light.call) .hud { box-shadow: 0 0 0 4px #1e64ff, 0 6px 18px rgba(4,80,74,.3); }
+.game:has(.light.lost) .hud { box-shadow: 0 0 0 4px #d71923, 0 6px 18px rgba(4,80,74,.3); }
+@media (prefers-reduced-motion: reduce) { .light::before { animation: none; } .code.call { animation: none; } }
+@media (max-width: 420px) { .sound-word { display: none; } .sound { text-transform: capitalize; } }

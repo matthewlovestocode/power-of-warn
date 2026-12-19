@@ -46,16 +46,21 @@ function reducer(s, a) {
       if (s.phase !== 'play' || s.sheet) return s;
       const gain = perSec(s) * a.dt;
       const n = { ...s, margin: s.margin + gain, earned: s.earned + gain, lights: s.lights + s.cuts * 0.4 * a.dt };
-      if (n.alert) n.alert = n.alert.t > a.dt ? { ...n.alert, t: n.alert.t - a.dt } : null;
       // Code blues: the fewer nurses on the floor, the more often they come and the less likely anyone is free.
+      // Each one has two beats: the call goes out, then a few seconds later we learn whether anyone got there.
+      if (s.alert) {
+        if (s.alert.t > a.dt) n.alert = { ...s.alert, t: s.alert.t - a.dt };
+        else if (s.alert.stage === 'call') {
+          n.alert = { ...s.alert, stage: s.alert.saved ? 'saved' : 'lost', t: 3.5 };
+          if (!s.alert.saved) n.lost = s.lost + 1;
+        } else n.alert = null;
+      }
       if (s.cuts > 0) {
         n.codeT = s.codeT + a.dt;
-        if (n.codeT >= Math.max(4, 15 - s.cuts)) {
-          const saved = a.r1 < (START_NURSES - s.cuts) / START_NURSES;
+        if (!s.alert && n.codeT >= Math.max(5, 15 - s.cuts)) {
           n.codeT = 0;
           n.codes = s.codes + 1;
-          n.lost = s.lost + (saved ? 0 : 1);
-          n.alert = { room: 200 + Math.floor(a.r2 * 300), saved, t: 3.5 };
+          n.alert = { id: n.codes, room: 200 + Math.floor(a.r2 * 300), saved: a.r1 < (START_NURSES - s.cuts) / START_NURSES, stage: 'call', t: 3 };
         }
       }
       return n;
@@ -108,8 +113,49 @@ const NurseIcon = ({ gone, strong }) => (
   </svg>
 );
 
+// Sound effects are synthesized with Web Audio: no audio files, nothing to license.
+function makeSound() {
+  let ctx = null;
+  const tone = (freq, at, dur, { type = 'square', gain = 0.06, to = null } = {}) => {
+    const o = ctx.createOscillator(), g = ctx.createGain(), t = ctx.currentTime + at;
+    o.type = type;
+    o.frequency.setValueAtTime(freq, t);
+    if (to) o.frequency.exponentialRampToValueAtTime(to, t + dur);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(gain, t + 0.015);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g).connect(ctx.destination);
+    o.start(t); o.stop(t + dur + 0.05);
+  };
+  const sounds = {
+    tap: () => tone(880, 0, 0.07, { gain: 0.03, to: 1320 }),
+    buy: () => { tone(523, 0, 0.09); tone(784, 0.09, 0.14); },
+    call: () => { for (let i = 0; i < 3; i++) { tone(659, i * 0.5, 0.22, { type: 'sine', gain: 0.12 }); tone(880, i * 0.5 + 0.24, 0.22, { type: 'sine', gain: 0.12 }); } },
+    saved: () => { tone(523, 0, 0.12, { type: 'triangle', gain: 0.1 }); tone(659, 0.12, 0.12, { type: 'triangle', gain: 0.1 }); tone(784, 0.24, 0.3, { type: 'triangle', gain: 0.1 }); },
+    // A falling tone, then a flatline.
+    lost: () => { tone(440, 0, 0.9, { type: 'sawtooth', gain: 0.09, to: 55 }); tone(440, 1.0, 1.6, { type: 'sine', gain: 0.1 }); },
+  };
+  return name => {
+    try {
+      ctx ??= new (window.AudioContext || window.webkitAudioContext)();
+      if (ctx.state === 'suspended') ctx.resume();
+      sounds[name]();
+    } catch { /* no audio available: play silently */ }
+  };
+}
+
 export default function MarginFarm() {
   const [s, dispatch] = useReducer(reducer, undefined, fresh);
+  const [soundOn, setSoundOn] = useState(true);
+  const sound = useRef(null);
+  const play = name => { if (soundOn) (sound.current ??= makeSound())(name); };
+
+  useEffect(() => { if (localStorage.getItem('mf-sound') === 'off') setSoundOn(false); }, []);
+  const toggleSound = () => setSoundOn(on => { localStorage.setItem('mf-sound', on ? 'off' : 'on'); return !on; });
+
+  // Play the code blue call, then its outcome, as each beat begins.
+  const stage = s.phase === 'play' ? s.alert?.stage : null;
+  useEffect(() => { if (stage) play(stage); }, [stage, s.alert?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const [pops, setPops] = useState([]);
   const popId = useRef(0);
 
@@ -120,6 +166,7 @@ export default function MarginFarm() {
 
   const tap = e => {
     dispatch({ type: 'tap' });
+    play('tap');
     const r = e.currentTarget.getBoundingClientRect();
     const id = ++popId.current;
     const x = e.clientX ? e.clientX - r.left : r.width / 2;
@@ -171,9 +218,14 @@ export default function MarginFarm() {
   return (
     <section className="game">
       <Boss />
+      <div className={`light ${stage === 'call' ? 'call' : stage === 'lost' ? 'lost' : ''}`} key={stage === 'lost' ? `lost-${s.alert.id}` : 'light'} aria-hidden="true" />
       <h1 className="game-title">
         <svg viewBox="0 0 64 32" aria-hidden="true"><path d="M2 20 h12 l4 -9 l5 16 l5 -22 l5 18 l4 -6 h6 l14 -13 m-7 0 h7 v7" /></svg>
         Margin Farm
+        <button className="sound" onClick={toggleSound} aria-pressed={soundOn}>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9 h4 l5 -4 v14 l-5 -4 h-4 Z" />{soundOn ? <path d="M16 9 q3 3 0 6 M18.500 6.500 q5.500 5.500 0 11" /> : <path d="M16 9 l5 6 M21 9 l-5 6" />}</svg>
+          <span><span className="sound-word">Sound </span>{soundOn ? 'on' : 'off'}</span>
+        </button>
       </h1>
       <p className="game-pitch">You are the CEO. The hospital is your farm. Harvest the margin.</p>
 
@@ -197,9 +249,9 @@ export default function MarginFarm() {
         {Array.from({ length: START_NURSES }, (_, i) => <NurseIcon key={i} gone={i >= nurses} />)}
       </div>
 
-      <p className={`code ${s.alert ? (s.alert.saved ? 'saved' : 'lost') : 'quiet'}`} role="status">
+      <p className={`code ${s.alert ? s.alert.stage : 'quiet'}`} role="status">
         {s.alert
-          ? <><b>CODE BLUE · Room {s.alert.room}</b> {s.alert.saved ? 'A team got there in time.' : 'No one was free to respond.'}</>
+          ? <><b>CODE BLUE · Room {s.alert.room}</b> {s.alert.stage === 'call' ? 'Paging any available nurse…' : s.alert.saved ? 'A team got there in time.' : 'No one was free to respond. Patient lost.'}</>
           : s.cuts ? <>Call lights waiting: {Math.floor(s.lights)}</> : <>Fully staffed. Every call light answered.</>}
       </p>
 
@@ -207,7 +259,7 @@ export default function MarginFarm() {
         {upgrades.map(u => {
           const price = cost[u.id](s), can = !u.max && s.margin >= price;
           return (
-            <button key={u.id} className="upgrade" disabled={!can} onClick={() => dispatch({ type: 'buy', id: u.id })}
+            <button key={u.id} className="upgrade" disabled={!can} onClick={() => { play('buy'); dispatch({ type: 'buy', id: u.id }); }}
               style={{ '--p': u.max ? 0 : Math.min(1, s.margin / price) }}>
               <span className="u-name">{u.name} <em>{u.tag}</em></span>
               <span className="u-desc">{u.desc}</span>
