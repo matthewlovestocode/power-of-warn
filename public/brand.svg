@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <rect width="64" height="64" rx="13" fill="#c5222b"/>
+  <rect width="64" height="64" rx="13" fill="#2ee6d6"/>
   <!-- suit sleeve and cuff: this fist belongs to management -->
-  <path d="M20 52 h24 l3 12 h-30 Z" fill="#1a1a1a"/>
+  <path d="M20 52 h24 l3 12 h-30 Z" fill="#04504a"/>
   <rect x="20" y="46" width="24" height="8" rx="2" fill="#fff" stroke="#1a1a1a" stroke-width="2.500"/>
   <circle cx="40" cy="50" r="1.800" fill="#f4c542" stroke="#1a1a1a" stroke-width="1"/>
   <!-- fist -->
@@ -15,5 +15,5 @@
   </g>
   <!-- the W -->
   <path d="M18 27 L24.500 43 L32 31 L39.500 43 L46 27" fill="none" stroke="#1a1a1a" stroke-width="7.500" stroke-linejoin="round" stroke-linecap="round"/>
-  <path d="M18 27 L24.500 43 L32 31 L39.500 43 L46 27" fill="none" stroke="#c5222b" stroke-width="3.800" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M18 27 L24.500 43 L32 31 L39.500 43 L46 27" fill="none" stroke="#0a8a84" stroke-width="3.800" stroke-linejoin="round" stroke-linecap="round"/>
 </svg>

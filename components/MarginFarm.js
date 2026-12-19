@@ -93,7 +93,7 @@ function reducer(s, a) {
       }
       return n;
     }
-    case 'gems': return { ...s, sheet: null, toast: a.buy ? 'Gems are not real. Neither was the open forum.' : 'Wise. Back to the harvest.' };
+    case 'gems': return { ...s, sheet: null, toast: a.buy ? 'Your bonus shares bought 500 imaginary Gems. Neither is real. Neither was the open forum.' : 'Wise. Back to the harvest.' };
     case 'collect': return { ...s, phase: 'end', reason: 'one' };
     case 'reset': return fresh();
     default: return s;
@@ -233,8 +233,9 @@ export default function MarginFarm() {
             <p className="sheet-flag">LIMITED TIME!</p>
             <h2>Skip staffing ratios for 500 Gems</h2>
             <p>Why wait for margin the slow way? Premium executives pay to skip the hard parts.</p>
-            <button className="btn primary" onClick={() => dispatch({ type: 'gems', buy: true })}>Buy Gems</button>
+            <button className="btn primary" onClick={() => dispatch({ type: 'gems', buy: true })}>Pay with CEO bonus shares</button>
             <button className="btn" onClick={() => dispatch({ type: 'gems', buy: false })}>No thanks</button>
+            <p className="sheet-note">Part of the joke: nothing is for sale and no payment is taken.</p>
           </div>
         </div>
       )}
