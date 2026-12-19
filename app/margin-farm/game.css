@@ -124,16 +124,18 @@ button.slot:active { transform: scale(.94); }
 @media (min-width: 620px) { .ward { grid-template-columns: repeat(12, 1fr); } .shop { grid-template-columns: 1fr 1fr; } .tapbar { margin-left: 0; margin-right: 0; padding-left: 0; padding-right: 0; } .cartoon.boss { opacity: .24; } }
 @media (prefers-reduced-motion: reduce) { .pop { animation: none; display: none; } .bar i { transition: none; } }
 
-/* Emergency lights behind the game: a rotating blue beacon while a code blue is called, a red one the moment a patient is lost.
+/* Emergency lights behind the game: a rotating blue beacon while a code blue is called, and the whole page turning red for a moment when a patient is lost.
    Two beams per 1.3s turn keeps the flashing under two per second. */
 .light { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; opacity: 0; --beam: 30, 100, 255; }
 .light::before { content: ''; position: absolute; left: 50%; top: 50%; width: 240vmax; height: 240vmax; margin: -120vmax 0 0 -120vmax;
   background: conic-gradient(rgba(var(--beam), 0) 0deg, rgba(var(--beam), .8) 45deg, rgba(var(--beam), 0) 90deg, rgba(var(--beam), 0) 180deg, rgba(var(--beam), .8) 225deg, rgba(var(--beam), 0) 270deg);
   animation: beacon 1.3s linear infinite; }
 .light.call { opacity: 1; background: rgba(30, 100, 255, .16); }
-.light.lost { --beam: 215, 25, 35; background: rgba(215, 25, 35, .3); animation: lostfade 3.5s ease-out forwards; }
+/* A death is not a beacon: the whole page goes red for a moment, over everything, then clears. */
+.light.lost { z-index: 30; background: rgb(190, 20, 30); mix-blend-mode: multiply; animation: lostfade 2.4s ease-out forwards; }
+.light.lost::before { display: none; }
 @keyframes beacon { to { transform: rotate(360deg); } }
-@keyframes lostfade { 0%, 35% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes lostfade { 0% { opacity: 0; } 8%, 40% { opacity: .85; } 100% { opacity: 0; } }
 .game:has(.light.call) .hud { box-shadow: 0 0 0 4px #1e64ff, 0 6px 18px rgba(4,80,74,.3); }
 .game:has(.light.lost) .hud { box-shadow: 0 0 0 4px #d71923, 0 6px 18px rgba(4,80,74,.3); }
 @media (prefers-reduced-motion: reduce) { .ticker-run { animation: none; } .light::before { animation: none; } .code.call { animation: none; } }
