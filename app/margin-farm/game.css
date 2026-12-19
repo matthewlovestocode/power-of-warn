@@ -160,3 +160,27 @@ button.slot:active { transform: scale(.94); }
 .savebar button:disabled { opacity: .45; }
 .savebar button.sure { flex: 2; background: #c5222b; border-color: #7f1118; color: #fff !important; }
 .autosave { margin: 6px 0 0; font-size: 11.5px; font-weight: 500; color: #37524f; }
+
+/* The scab market: a mock trading card under the ward. */
+.market { margin: 4px 0 10px; border-radius: 14px; overflow: hidden; background: #fff; border: 2px solid var(--s-dark); box-shadow: 0 4px 12px rgba(4,80,74,.15); }
+.mkt-head { padding: 6px 12px; background: var(--s-dark); color: #fff; font-size: 11.5px; font-weight: 500; letter-spacing: .03em; text-transform: uppercase; }
+.mkt-head b { font-weight: 800; color: #f2b632; letter-spacing: .06em; margin-right: 4px; }
+.mkt-head em { float: right; font-style: normal; opacity: .7; text-transform: none; }
+.mkt-body { display: grid; grid-template-columns: auto 1fr; gap: 12px; align-items: center; padding: 8px 12px 2px; }
+.mkt-price strong { display: block; font-size: 30px; font-weight: 800; line-height: 1; color: var(--s-ink); font-variant-numeric: tabular-nums; }
+.mkt-price span { font-size: 12.5px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.mkt-price small { font-weight: 500; color: #37524f; }
+.market.up .mkt-price span { color: #c5222b; }
+.market.down .mkt-price span { color: #0a8a84; }
+.mkt-chart { width: 100%; height: 44px; }
+.mkt-chart polyline { fill: none; stroke-width: 2; vector-effect: non-scaling-stroke; stroke-linejoin: round; stroke: #0a8a84; }
+.market.up .mkt-chart polyline { stroke: #c5222b; }
+.mkt-news { margin: 2px 12px 8px; padding: 5px 9px; border-radius: 8px; background: var(--s-mint); font-size: 12px; font-weight: 500; line-height: 1.35; color: var(--s-ink); min-height: 2.7em; }
+.mkt-news.up::before { content: '▲ '; color: #c5222b; }
+.mkt-news.down::before { content: '▼ '; color: #0a8a84; }
+.mkt-actions { display: flex; align-items: center; gap: 10px; padding: 0 12px; }
+.game .mkt-buy { flex: 1; min-height: 44px; padding: 8px 12px; border: 0; border-radius: 999px; background: #f2b632; color: #3a2a00; font-size: 14px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.game .mkt-buy:disabled { background: #e3e9e8; color: #6d8582; }
+.mkt-own { font-size: 12px; font-weight: 500; color: #37524f; white-space: nowrap; }
+.mkt-own b { font-size: 14px; color: var(--s-ink); }
+.mkt-hint { margin: 8px 12px 10px; font-size: 11.5px; font-weight: 500; line-height: 1.35; color: #37524f; }

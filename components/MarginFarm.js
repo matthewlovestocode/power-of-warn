@@ -40,8 +40,43 @@ const GLORY_LINES = {
   statue: 'The statue is unveiled. It is the best-staffed thing in the building.',
 };
 
+// The scab market. Rival hospitals (all invented) bid for the same strike-breakers, so the price moves every second:
+// up when someone else has a labour fight, down when they settle, and up again the more scabs you hold yourself.
+const RIVALS = [
+  { up: true, text: 'Mount Synergy locks out its nurses. Bidding war.' },
+  { up: true, text: 'St. Margin’s offers quadruple pay plus a cruise.' },
+  { up: true, text: 'Valley Shareholder Regional charters a jet for scabs.' },
+  { up: true, text: 'The agency adds a “crisis convenience fee”.' },
+  { up: false, text: 'Mount Synergy settles with its nurses. Scabs flood the market.' },
+  { up: false, text: 'St. Margin’s signs safe staffing. Demand collapses.' },
+  { up: false, text: 'Three hospitals settle in one week. Agency holds a clearance sale.' },
+  { up: false, text: 'Valley Shareholder Regional runs out of money for scabs.' },
+];
+function market(s, n, a) {
+  n.mktT = s.mktT + a.dt;
+  if (n.mktT < 1) return;
+  n.mktT = 0;
+  n.newsT = s.newsT + 1;
+  let heat = s.heat + (1 - s.heat) * 0.05;
+  if (n.newsT >= 7) {
+    n.newsT = 0;
+    const ev = RIVALS[Math.floor(a.r3 * RIVALS.length) % RIVALS.length];
+    heat = ev.up ? Math.min(2.4, heat + 0.5 + a.r1 * 0.4) : Math.max(0.5, heat - 0.5 - a.r1 * 0.4);
+    n.news = ev.text; n.newsUp = ev.up;
+    // A rival with deeper pockets can poach a scab straight off your floor.
+    if (ev.up && s.scabs > 0 && a.r2 < 0.35) {
+      n.scabSlots = s.scabSlots.slice(0, -1); n.scabs = s.scabs - 1;
+      n.toast = 'A rival outbid you. One of your scabs left mid-shift.';
+    }
+  }
+  const target = 60 * heat * (1 + 0.2 * s.scabs) * (s.strike ? 1.6 : 1);
+  const price = Math.max(20, s.scabPrice + (target - s.scabPrice) * 0.3 + (a.r2 - 0.5) * 0.12 * s.scabPrice);
+  n.heat = heat; n.scabPrice = price; n.scabHist = [...s.scabHist.slice(-23), price];
+}
+
 const fresh = () => ({
   margin: 0, earned: 0, taps: 0, cuts: 0, scabs: 0, scabSlots: [], glory: [], vanity: 0, forums: 0, consultants: 0, awards: 0,
+  scabPrice: 60, scabHist: [60], heat: 1, mktT: 0, newsT: 0, news: 'Market open. Rival hospitals are circling.', newsUp: null,
   morale: 100, notice: null, strike: null, strikes: 0, rehired: 0, lights: 0, codes: 0, lost: 0, codeT: 0, alert: null, phase: 'play', reason: null, gemSeen: false, sheet: null,
   toast: 'Tap the button to harvest margin.',
 });
@@ -51,7 +86,7 @@ const cost = {
   settle: s => Math.round(s.margin * 0.3),
   cut: s => Math.round(15 * 1.45 ** s.cuts),
   forum: s => Math.round(40 * 1.8 ** s.forums),
-  scab: s => Math.round(60 * 1.6 ** s.scabs),
+  scab: s => Math.round(s.scabPrice),
   consult: s => 80 * 3 ** s.consultants,
   award: s => Math.round(200 * 2.5 ** s.awards),
 };
@@ -93,6 +128,7 @@ function reducer(s, a) {
       if (s.phase !== 'play' || s.sheet) return s;
       const gain = perSec(s) * a.dt;
       const n = { ...s, margin: Math.max(0, s.margin + gain), earned: s.earned + Math.max(0, gain), lights: s.lights + (s.strike ? 0 : s.cuts * 0.4 * a.dt) };
+      market(s, n, a);
       if (s.strike) {
         const support = Math.min(100, s.strike.support + supportRate(s) * a.dt);
         n.strike = { ...s.strike, t: s.strike.t + a.dt, support };
@@ -314,7 +350,7 @@ export default function MarginFarm() {
   const popId = useRef(0);
 
   useEffect(() => {
-    const t = setInterval(() => dispatch({ type: 'tick', dt: 0.1, r1: Math.random(), r2: Math.random() }), 100);
+    const t = setInterval(() => dispatch({ type: 'tick', dt: 0.1, r1: Math.random(), r2: Math.random(), r3: Math.random() }), 100);
     return () => clearInterval(t);
   }, []);
 
@@ -331,6 +367,12 @@ export default function MarginFarm() {
   const nurses = START_NURSES - s.cuts;
   // Fake ticker: the share price and the boss's cut both climb in step with the margin harvested.
   const price = (10 + s.earned * 0.02) * (1 + 0.05 * ego(s)), pct = (price / 10 - 1) * 100, cut = s.earned * 0.08;
+  // The scab market: live price, change since the last tick of the market, and a sparkline.
+  const scabCost = cost.scab(s), hist = s.scabHist, prev = hist[hist.length - 2] ?? hist[0];
+  const mktPct = (s.scabPrice / hist[0] - 1) * 100, mktUp = s.scabPrice >= prev;
+  const lo = Math.min(...hist), hi = Math.max(...hist), span = Math.max(1, hi - lo);
+  const spark = hist.map((v, i) => `${(hist.length === 1 ? 100 : i / (hist.length - 1) * 100).toFixed(1)},${(33 - (v - lo) / span * 30).toFixed(1)}`).join(' ');
+  const openSlot = Array.from({ length: START_NURSES }, (_, i) => i).find(i => i >= nurses && !s.scabSlots.includes(i)) ?? -1;
   const upgrades = [
     { id: 'cut', name: 'Skill-mix optimisation', desc: 'Cut one RN. More margin every second.', tag: `${nurses} left` },
     { id: 'forum', name: 'Stage an “Open Forum”', desc: 'One scripted nurse on video. Morale goes up. Probably.', tag: `×${s.forums}` },
@@ -452,9 +494,27 @@ export default function MarginFarm() {
           );
         })}
       </div>
-      {s.cuts > 0 && (
-        <p className="ward-hint">Tap an empty slot to fly in a scab ({money(cost.scab(s))}, triple pay). Tap a scab to send them home.</p>
-      )}
+      <div className={`market ${mktUp ? 'up' : 'down'}`}>
+        <div className="mkt-head"><b>SCABR™</b> strike-breaker exchange <em>satire</em></div>
+        <div className="mkt-body">
+          <div className="mkt-price" aria-label={`Price of one scab nurse: ${money(scabCost)}, ${mktUp ? 'rising' : 'falling'}`}>
+            <strong>{money(scabCost)}</strong>
+            <span>{mktUp ? '▲' : '▼'} {Math.abs(mktPct).toFixed(0)}% <small>per scab</small></span>
+          </div>
+          <svg className="mkt-chart" viewBox="0 0 100 36" preserveAspectRatio="none" aria-hidden="true">
+            <polyline points={spark} />
+          </svg>
+        </div>
+        <p className={`mkt-news ${s.newsUp == null ? '' : s.newsUp ? 'up' : 'down'}`} role="status">{s.news}</p>
+        <div className="mkt-actions">
+          <button className="mkt-buy" disabled={openSlot < 0 || s.scabs >= MAX.scab || s.margin < scabCost}
+            onClick={() => { play('buy'); dispatch({ type: 'hire', slot: openSlot }); }}>
+            {openSlot < 0 ? 'No empty slots yet' : s.scabs >= MAX.scab ? 'Agency sold out' : <>Fly one in · {money(scabCost)}</>}
+          </button>
+          <span className="mkt-own">On your floor <b>{s.scabs}/{MAX.scab}</b></span>
+        </div>
+        <p className="mkt-hint">Rival hospitals bid for the same scabs, so the price moves. Each one drains margin at triple pay. Tap a scab in the ward to send them home.</p>
+      </div>
 
       <p className={`code ${s.alert ? s.alert.stage : 'quiet'}`} role="status">
         {s.alert
