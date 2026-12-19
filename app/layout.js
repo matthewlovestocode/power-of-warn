@@ -24,6 +24,10 @@ export default function RootLayout({ children }) {
             a cartoon series inspired by the{' '}
             <a href={CNA_URL} target="_blank" rel="noopener noreferrer">California Nurses Association</a>
           </p>
+          <nav className="nav f-hand">
+            <Link href="/">Cartoons</Link>
+            <Link href="/game/">Play: Margin Farm</Link>
+          </nav>
         </header>
         <main>{children}</main>
         <footer>

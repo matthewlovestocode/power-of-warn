@@ -1,0 +1,241 @@
+'use client';
+
+import { useEffect, useReducer, useRef, useState } from 'react';
+import { CNA_URL } from '../lib/site';
+
+// All numbers are deliberately silly and fictional.
+const START_NURSES = 12;
+const FORUM_BOOST = [30, 20, 10, 5];
+const MAX = { consult: 3, award: 5 };
+
+const fresh = () => ({
+  margin: 0, earned: 0, taps: 0, cuts: 0, forums: 0, consultants: 0, awards: 0,
+  morale: 100, lights: 0, codes: 0, lost: 0, codeT: 0, alert: null, phase: 'play', reason: null, gemSeen: false, sheet: null,
+  toast: 'Tap the button to harvest margin.',
+});
+
+const cost = {
+  cut: s => Math.round(15 * 1.45 ** s.cuts),
+  forum: s => Math.round(40 * 1.8 ** s.forums),
+  consult: s => 80 * 3 ** s.consultants,
+  award: s => Math.round(200 * 2.5 ** s.awards),
+};
+const tapValue = s => 2 ** s.consultants;
+const perSec = s => s.cuts * 2 * 1.5 ** s.awards;
+const money = n => '$' + Math.floor(n).toLocaleString('en-US');
+
+const CUT_LINES = [
+  'One fewer nurse. The spreadsheet looks great.',
+  'Efficiency! The call lights disagree.',
+  'Another RN “optimised”. Margin is up.',
+  'The remaining nurses are covering. For now.',
+];
+
+function reducer(s, a) {
+  switch (a.type) {
+    case 'tick': {
+      if (s.phase !== 'play' || s.sheet) return s;
+      const gain = perSec(s) * a.dt;
+      const n = { ...s, margin: s.margin + gain, earned: s.earned + gain, lights: s.lights + s.cuts * 0.4 * a.dt };
+      if (n.alert) n.alert = n.alert.t > a.dt ? { ...n.alert, t: n.alert.t - a.dt } : null;
+      // Code blues: the fewer nurses on the floor, the more often they come and the less likely anyone is free.
+      if (s.cuts > 0) {
+        n.codeT = s.codeT + a.dt;
+        if (n.codeT >= Math.max(4, 15 - s.cuts)) {
+          const saved = a.r1 < (START_NURSES - s.cuts) / START_NURSES;
+          n.codeT = 0;
+          n.codes = s.codes + 1;
+          n.lost = s.lost + (saved ? 0 : 1);
+          n.alert = { room: 200 + Math.floor(a.r2 * 300), saved, t: 3.5 };
+        }
+      }
+      return n;
+    }
+    case 'tap':
+      if (s.phase !== 'play' || s.sheet) return s;
+      return { ...s, margin: s.margin + tapValue(s), earned: s.earned + tapValue(s), taps: s.taps + 1 };
+    case 'buy': {
+      if (s.phase !== 'play' || s.sheet) return s;
+      const price = cost[a.id](s);
+      if (s.margin < price) return s;
+      const n = { ...s, margin: s.margin - price };
+      if (a.id === 'cut') {
+        n.cuts += 1;
+        n.morale = Math.max(0, s.morale - 12);
+        n.toast = CUT_LINES[s.cuts % CUT_LINES.length];
+        if (n.morale <= 0) return { ...n, phase: 'end', reason: 'walkout' };
+        if (START_NURSES - n.cuts === 1) return { ...n, phase: 'one' };
+        if (n.cuts === 3 && !s.gemSeen) { n.sheet = 'gems'; n.gemSeen = true; }
+      }
+      if (a.id === 'forum') {
+        n.morale = Math.min(100, s.morale + (FORUM_BOOST[s.forums] ?? 2));
+        n.forums += 1;
+        n.toast = s.forums === 0 ? 'Morale restored! “See? She’s a nurse like you!”' : 'Less effective this time. The nurses noticed the script.';
+      }
+      if (a.id === 'consult') {
+        if (s.consultants >= MAX.consult) return s;
+        n.consultants += 1;
+        n.toast = 'The consultants have reported back. They recommend fewer nurses.';
+      }
+      if (a.id === 'award') {
+        if (s.awards >= MAX.award) return s;
+        n.awards += 1;
+        n.toast = 'Another trophy for the shelf. The nurses were not consulted.';
+      }
+      return n;
+    }
+    case 'gems': return { ...s, sheet: null, toast: a.buy ? 'Gems are not real. Neither was the open forum.' : 'Wise. Back to the harvest.' };
+    case 'collect': return { ...s, phase: 'end', reason: 'one' };
+    case 'reset': return fresh();
+    default: return s;
+  }
+}
+
+const NurseIcon = ({ gone, strong }) => (
+  <svg viewBox="0 0 24 28" className={`nurse ${gone ? 'gone' : ''} ${strong ? 'strong' : ''}`} aria-hidden="true">
+    <circle cx="12" cy="8" r="5.5" />
+    <path d="M2.500 27 Q2.500 15.500 12 15.500 Q21.500 15.500 21.500 27 Z" />
+    {gone && <text x="12" y="25" textAnchor="middle" fontSize="9" fontWeight="700">$</text>}
+  </svg>
+);
+
+export default function MarginFarm() {
+  const [s, dispatch] = useReducer(reducer, undefined, fresh);
+  const [pops, setPops] = useState([]);
+  const popId = useRef(0);
+
+  useEffect(() => {
+    const t = setInterval(() => dispatch({ type: 'tick', dt: 0.1, r1: Math.random(), r2: Math.random() }), 100);
+    return () => clearInterval(t);
+  }, []);
+
+  const tap = e => {
+    dispatch({ type: 'tap' });
+    const r = e.currentTarget.getBoundingClientRect();
+    const id = ++popId.current;
+    const x = e.clientX ? e.clientX - r.left : r.width / 2;
+    setPops(p => [...p.slice(-12), { id, x, v: tapValue(s) }]);
+    setTimeout(() => setPops(p => p.filter(q => q.id !== id)), 700);
+  };
+
+  const nurses = START_NURSES - s.cuts;
+  const upgrades = [
+    { id: 'cut', name: 'Skill-mix optimisation', desc: 'Cut one RN. More margin every second.', tag: `${nurses} left` },
+    { id: 'forum', name: 'Stage an “Open Forum”', desc: 'One scripted nurse on video. Morale goes up. Probably.', tag: `×${s.forums}` },
+    { id: 'consult', name: 'Hire consultants', desc: 'Doubles every tap. Their advice never changes.', tag: `${s.consultants}/${MAX.consult}`, max: s.consultants >= MAX.consult },
+    { id: 'award', name: 'Awards season', desc: 'Chase a “Most Influential” trophy. Margin grows 50% faster.', tag: `${s.awards}/${MAX.award}`, max: s.awards >= MAX.award },
+  ];
+
+  if (s.phase === 'end') {
+    return (
+      <section className="game end">
+        <p className="f-hand end-kicker">
+          {s.reason === 'one'
+            ? 'You got down to one nurse. Then she called the other eleven.'
+            : 'Morale hit zero. The nurses walked out before you finished.'}
+        </p>
+        <h1 className="f-slab end-title">THE POWER OF <span>MANY</span></h1>
+        <div className="ward ward-end" aria-label="All twelve nurses, together">
+          {Array.from({ length: START_NURSES }, (_, i) => <NurseIcon key={i} strong />)}
+        </div>
+        <ul className="tally f-hand">
+          <li><b>{money(s.earned)}</b> margin harvested</li>
+          <li><b>{s.cuts}</b> nurses cut</li>
+          <li><b>{Math.floor(s.lights).toLocaleString('en-US')}</b> call lights left unanswered</li>
+          {s.codes > 0 && <li className="grave"><b>{s.lost}</b> of {s.codes} code blues with no one free to respond</li>}
+          <li><b>{s.forums}</b> scripted forums staged</li>
+          <li><b>{s.awards}</b> trophies collected</li>
+        </ul>
+        <p className="end-moral">
+          {s.lost > 0
+            ? 'In the game, those patients are a number. On a real unit they are the reason nurse-to-patient ratios exist.'
+            : 'You were quick, so no code blue came in time to cost you. On a real unit, short staffing does not get that lucky.'}
+        </p>
+        <div className="end-actions">
+          <a className="btn primary" href={CNA_URL} target="_blank" rel="noopener noreferrer">Stand with nurses</a>
+          <button className="btn" onClick={() => dispatch({ type: 'reset' })}>Play again</button>
+        </div>
+      </section>
+    );
+  }
+
+  return (
+    <section className="game">
+      <h1 className="f-hand game-title"><span className="num f-slab">Play</span> Margin Farm</h1>
+      <p className="game-pitch">You are the CEO. The hospital is your farm. Harvest the margin.</p>
+
+      <div className="hud">
+        <div className="hud-main">
+          <span className="hud-label">Margin</span>
+          <strong className="f-slab">{money(s.margin)}</strong>
+          <span className="hud-rate">+{perSec(s).toFixed(1)}/sec</span>
+        </div>
+        <div className="meters">
+          <div><span>Nurses</span><b>{nurses}/{START_NURSES}</b></div>
+          <div>
+            <span>Morale</span>
+            <i className="bar"><i style={{ width: `${s.morale}%` }} className={s.morale < 30 ? 'low' : ''} /></i>
+          </div>
+          <div><span>Patients lost</span><b className={s.lost ? 'alarm' : ''}>{s.lost}</b></div>
+        </div>
+      </div>
+
+      <div className="ward" aria-label={`${nurses} of ${START_NURSES} nurses on the floor`}>
+        {Array.from({ length: START_NURSES }, (_, i) => <NurseIcon key={i} gone={i >= nurses} />)}
+      </div>
+
+      <p className={`code ${s.alert ? (s.alert.saved ? 'saved' : 'lost') : 'quiet'}`} role="status">
+        {s.alert
+          ? <><b>CODE BLUE · Room {s.alert.room}</b> {s.alert.saved ? 'A team got there in time.' : 'No one was free to respond.'}</>
+          : s.cuts ? <>Call lights waiting: {Math.floor(s.lights)}</> : <>Fully staffed. Every call light answered.</>}
+      </p>
+
+      <div className="shop">
+        {upgrades.map(u => {
+          const price = cost[u.id](s), can = !u.max && s.margin >= price;
+          return (
+            <button key={u.id} className="upgrade" disabled={!can} onClick={() => dispatch({ type: 'buy', id: u.id })}
+              style={{ '--p': u.max ? 0 : Math.min(1, s.margin / price) }}>
+              <span className="u-name">{u.name} <em>{u.tag}</em></span>
+              <span className="u-desc">{u.desc}</span>
+              <span className="u-cost f-slab">{u.max ? 'MAXED' : money(price)}</span>
+            </button>
+          );
+        })}
+      </div>
+
+      <div className="tapbar">
+        <p className="toast f-hand" aria-live="polite">{s.toast}</p>
+        <button className="tap f-slab"
+          onPointerDown={tap}
+          onClick={e => { if (e.detail === 0) tap(e); }}>
+          HARVEST MARGIN <small>+{money(tapValue(s))}</small>
+          {pops.map(p => <span key={p.id} className="pop" style={{ left: p.x }}>+{money(p.v)}</span>)}
+        </button>
+      </div>
+
+      {s.sheet === 'gems' && (
+        <div className="sheet-wrap" role="dialog" aria-modal="true" aria-label="Special offer">
+          <div className="sheet">
+            <p className="sheet-flag f-slab">LIMITED TIME!</p>
+            <h2 className="f-hand">Skip staffing ratios for 500 Gems</h2>
+            <p>Why wait for margin the slow way? Premium executives pay to skip the hard parts.</p>
+            <button className="btn primary" onClick={() => dispatch({ type: 'gems', buy: true })}>Buy Gems</button>
+            <button className="btn" onClick={() => dispatch({ type: 'gems', buy: false })}>No thanks</button>
+          </div>
+        </div>
+      )}
+
+      {s.phase === 'one' && (
+        <div className="sheet-wrap" role="dialog" aria-modal="true" aria-label="Achievement unlocked">
+          <div className="sheet">
+            <p className="sheet-flag f-slab">ACHIEVEMENT UNLOCKED</p>
+            <h2 className="f-slab one-title">THE POWER OF <span>ONE</span></h2>
+            <p>One nurse. One whole hospital. Exactly as the slogan promised.</p>
+            <button className="btn primary" onClick={() => dispatch({ type: 'collect' })}>Collect your bonus</button>
+          </div>
+        </div>
+      )}
+    </section>
+  );
+}

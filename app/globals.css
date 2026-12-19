@@ -80,3 +80,6 @@ footer p { margin: 4px 0; }
 @keyframes c-chat4 { 0%, 59% { opacity: 0; } 60%, 96% { opacity: 1; } 99%, 100% { opacity: 0; } }
 @keyframes c-chatoff { 0%, 75% { opacity: 0; } 76%, 96% { opacity: 1; } 99%, 100% { opacity: 0; } }
 @keyframes c-chatall { 0%, 75% { opacity: 1; } 77%, 96% { opacity: .3; } 99%, 100% { opacity: 1; } }
+
+.nav { display: flex; gap: 18px; margin-top: 8px; font-size: 20px; }
+.promo { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 28px; padding: 14px 16px; border: 2px solid var(--ink); background: #fff; box-shadow: 5px 6px 0 rgba(26,26,26,.18); text-decoration: none; font-size: 22px; }
