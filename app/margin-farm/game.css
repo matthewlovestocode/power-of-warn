@@ -153,3 +153,9 @@ button.slot:active { transform: scale(.94); }
 .upgrade.settle { background: #fff; border-color: #c5222b; color: #7f1118; }
 .strike-sheet h2 { color: #c5222b; }
 @media (prefers-reduced-motion: reduce) { .slot.picket .nurse { animation: none; } }
+
+/* Save, load, restart. */
+.savebar { display: flex; gap: 6px; margin: 8px 0 10px; }
+.savebar button { flex: 1; min-height: 40px; padding: 6px 10px; border: 2px solid var(--s-teal); border-radius: 999px; background: #fff; font-size: 13px !important; font-weight: 700 !important; color: var(--s-dark) !important; }
+.savebar button:disabled { opacity: .45; }
+.savebar button.sure { flex: 2; background: #c5222b; border-color: #7f1118; color: #fff !important; }

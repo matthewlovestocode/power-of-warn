@@ -15,6 +15,7 @@ const Boss = ({ ego = 0 }) => (
 
 // All numbers are deliberately silly and fictional.
 const START_NURSES = 12;
+const SAVE_KEY = 'mf-save';
 const FORUM_BOOST = [30, 20, 10, 5];
 const MAX = { consult: 3, award: 5, scab: 6 };
 
@@ -179,6 +180,9 @@ function reducer(s, a) {
         toast: 'Scab sent home. The agency keeps its fee.' });
     }
     case 'close': return { ...s, sheet: null };
+    case 'note': return { ...s, toast: a.toast };
+    // A saved game is merged over a fresh one, so saves from older versions of the game still load.
+    case 'load': return { ...fresh(), ...a.state, toast: 'Saved game loaded. Back to the harvest.' };
     case 'pr': {
       if (s.phase !== 'play' || s.sheet || !s.strike) return s;
       const price = cost.pr(s);
@@ -258,6 +262,30 @@ export default function MarginFarm() {
   useEffect(() => { if (stage) play(stage); }, [stage, s.alert?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (s.strikes) play('strike'); }, [s.strikes]); // eslint-disable-line react-hooks/exhaustive-deps
   const [pops, setPops] = useState([]);
+
+  // Save, load and restart. One save slot, kept on this device only.
+  const [hasSave, setHasSave] = useState(false);
+  const [confirmReset, setConfirmReset] = useState(false);
+  useEffect(() => { setHasSave(!!localStorage.getItem(SAVE_KEY)); }, []);
+  const saveGame = () => {
+    try {
+      localStorage.setItem(SAVE_KEY, JSON.stringify({ v: 1, state: s }));
+      setHasSave(true);
+      dispatch({ type: 'note', toast: 'Game saved on this device.' });
+    } catch { dispatch({ type: 'note', toast: 'Could not save: this browser is blocking storage.' }); }
+  };
+  const loadGame = () => {
+    try {
+      const saved = JSON.parse(localStorage.getItem(SAVE_KEY))?.state;
+      if (!saved || typeof saved.margin !== 'number' || !Array.isArray(saved.scabSlots) || !Array.isArray(saved.glory)) throw new Error('bad save');
+      dispatch({ type: 'load', state: saved });
+    } catch { dispatch({ type: 'note', toast: 'No saved game could be loaded.' }); }
+  };
+  const restart = () => {
+    if (!confirmReset) { setConfirmReset(true); setTimeout(() => setConfirmReset(false), 3000); return; }
+    setConfirmReset(false);
+    dispatch({ type: 'reset' });
+  };
   const [tab, setTab] = useState('ops');
   const popId = useRef(0);
 
@@ -320,6 +348,7 @@ export default function MarginFarm() {
         <div className="end-actions">
           <a className="btn primary" href={CNA_URL} target="_blank" rel="noopener noreferrer">Stand with nurses</a>
           <button className="btn" onClick={() => dispatch({ type: 'reset' })}>Play again</button>
+          {hasSave && <button className="btn" onClick={loadGame}>Load saved game</button>}
         </div>
       </section>
     );
@@ -338,6 +367,11 @@ export default function MarginFarm() {
         </button>
       </h1>
       <p className="game-pitch">You are the CEO. The hospital is your farm. Harvest the margin.</p>
+      <div className="savebar" role="group" aria-label="Game">
+        <button onClick={saveGame}>Save</button>
+        <button onClick={loadGame} disabled={!hasSave}>Load</button>
+        <button onClick={restart} className={confirmReset ? 'sure' : ''}>{confirmReset ? 'Tap again to restart' : 'Restart'}</button>
+      </div>
 
       <div className="hud">
         <div className="ticker" role="img" aria-label={`Fictional share price ${price.toFixed(2)} dollars, up ${pct.toFixed(0)} percent. Warner T’s cut: ${money(cut)}.`}>
