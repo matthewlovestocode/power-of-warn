@@ -17,7 +17,8 @@ export default function RootLayout({ children }) {
       <body>
         <header className="masthead">
           <Link href="/" className="logo f-slab">
-            THE POWER OF <span>WARN(ER)</span>
+            <img src="/brand.svg" alt="" width="64" height="64" className="brand" />
+            <span className="wordmark">THE POWER OF <span>WARN(ER)</span></span>
           </Link>
           <p className="tagline f-hand">
             a cartoon series inspired by the{' '}
