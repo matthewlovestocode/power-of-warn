@@ -92,6 +92,90 @@ function Bricks({ positions, color, gradient, matRef }) {
   );
 }
 
+const CEO_BURST = { box: [8, [1.2, 1.9], 2.8], speed: [2, 6], up: [4, 8], size: 1 };
+const BIG_BURST = { box: [13, [0, 7], 5.6], speed: [5, 15], up: [6, 17], size: 1.4 };
+
+// Last impact, for the camera to shake. Set by a BillBurst when it goes off.
+const impact = { at: -10, amp: 0 };
+
+// A burst of loose bills that sprays out of a pile, tumbles, flutters down and settles flat. It plays in real time
+// once the reader scrolls past `trigger` (impacts land just as the card settles, when scrolling stops), and resets
+// when they scroll back above it, so it can play again.
+function BillBurst({ count, seed, color, progress, trigger, origin, box, speed, up, size = 1, shake = 0, gradient }) {
+  const ref = useRef();
+  const geo = useMemo(() => new THREE.PlaneGeometry(0.62 * size, 0.29 * size).rotateX(-Math.PI / 2), [size]);
+  const seeds = useMemo(() => {
+    const r = rng(seed);
+    return Array.from({ length: count }, () => {
+      const x = (r() - 0.5) * box[0], z = (r() - 0.5) * box[2];
+      const a = Math.atan2(z / box[2], x / box[0]) + (r() - 0.5) * 0.9; // outwards from the middle, give or take
+      const sp = speed[0] + r() * (speed[1] - speed[0]);
+      return {
+        p: [x, box[1][0] + r() * (box[1][1] - box[1][0]), z],
+        v: [Math.cos(a) * sp, up[0] + r() * (up[1] - up[0]), Math.sin(a) * sp],
+        spin: [(r() - 0.5) * 16, (r() - 0.5) * 8, (r() - 0.5) * 16],
+        ph: r() * 6.3, shade: 0.78 + r() * 0.27, delay: r() * 0.12,
+      };
+    });
+  }, [count, seed, box, speed, up]);
+  const sim = useMemo(() => seeds.map(() => ({ p: new THREE.Vector3(), v: new THREE.Vector3(), r: new THREE.Euler(), down: false })), [seeds]);
+  const run = useRef({ fired: false, t0: 0, done: false });
+
+  const hideAll = () => {
+    const m = ref.current, z = new THREE.Matrix4().makeScale(1e-4, 1e-4, 1e-4);
+    for (let i = 0; i < count; i++) m.setMatrixAt(i, z);
+    m.instanceMatrix.needsUpdate = true;
+  };
+  useLayoutEffect(() => {
+    const m = ref.current, c = new THREE.Color();
+    seeds.forEach((s, i) => m.setColorAt(i, c.setScalar(s.shade)));
+    m.instanceColor.needsUpdate = true;
+    m.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 4, 0), 40);
+    hideAll();
+  }, [seeds]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useFrame(({ clock }, dt) => {
+    const R = run.current, p = progress.current, now = clock.getElapsedTime();
+    if (R.fired && p < trigger - 0.08) { R.fired = false; hideAll(); return; }
+    if (!R.fired && p >= trigger && p < trigger + 0.9) {
+      R.fired = true; R.done = false; R.t0 = now;
+      if (shake) { impact.at = now; impact.amp = shake; }
+      seeds.forEach((s, i) => { sim[i].p.fromArray(s.p); sim[i].v.fromArray(s.v); sim[i].r.set(0, s.ph, 0); sim[i].down = false; });
+    }
+    if (!R.fired || R.done) return;
+    const h = Math.min(dt, 1 / 30), age = now - R.t0;
+    let moving = 0;
+    seeds.forEach((s, i) => {
+      const b = sim[i];
+      if (age > s.delay && !b.down) {
+        moving++;
+        b.v.y = Math.max(b.v.y - 16 * h, -2.6);           // paper: falls fast, then flutters at a capped speed
+        const drag = Math.exp(-1.4 * h);
+        b.v.x *= drag; b.v.z *= drag;
+        b.p.addScaledVector(b.v, h);
+        if (b.v.y < 0) b.p.x += Math.sin(age * 5 + s.ph) * 0.9 * h; // side-to-side flutter on the way down
+        b.r.x += s.spin[0] * h; b.r.y += s.spin[1] * h; b.r.z += s.spin[2] * h;
+        if (b.p.y <= 0.01 + i * 0.0004 && b.v.y < 0) {     // landed: lie flat where it fell
+          b.down = true; b.p.y = 0.01 + i * 0.0004; b.r.x = 0; b.r.z = 0;
+        }
+      }
+      dummy.position.copy(b.p);
+      dummy.rotation.copy(b.r);
+      dummy.scale.setScalar(age > s.delay ? 1 : 1e-4);
+      dummy.updateMatrix();
+      ref.current.setMatrixAt(i, dummy.matrix);
+    });
+    ref.current.instanceMatrix.needsUpdate = true;
+    if (!moving && age > 0.5) R.done = true;
+  });
+
+  return (
+    <instancedMesh ref={ref} args={[geo, null, count]} position={origin}>
+      <meshToonMaterial color={color} gradientMap={gradient} side={THREE.DoubleSide} />
+    </instancedMesh>
+  );
+}
+
 // The CEO's pile: base salary and other pay in green, the bonus on top lifts away and turns gold.
 function CeoPile({ total, bonus, progress, gradient }) {
   const n = Math.round(total / BRICK);
@@ -114,6 +198,8 @@ function CeoPile({ total, bonus, progress, gradient }) {
       <group ref={lift}>
         <Bricks positions={top} color={C.bill} matRef={mat} gradient={gradient} />
       </group>
+      <BillBurst count={90} seed={11} color={C.bonus} progress={progress} trigger={0.9} origin={[0, 0, 0]}
+        box={CEO_BURST.box} speed={CEO_BURST.speed} up={CEO_BURST.up} size={CEO_BURST.size} gradient={gradient} />
     </group>
   );
 }
@@ -307,12 +393,20 @@ function BigPile({ total, compare, progress, from, to, beat, gradient }) {
   const small = useMemo(() => stackLayout(Math.round(compare / BRICK), 5, 3), [compare]);
   const g = useRef();
   const ceo = useRef();
-  useFrame(() => {
-    const t = span(progress.current, from, to);
+  const landed = useRef(-1);
+  useFrame(({ clock }) => {
+    const p = progress.current, now = clock.getElapsedTime();
+    const t = span(p, from, to);
     g.current.position.y = by(beat) + (1 - t) * 30;
-    g.current.visible = progress.current > from;
+    g.current.visible = p > from;
+    // Squash and wobble back when it hits the ground.
+    if (p >= to && landed.current < 0) landed.current = now;
+    if (p < to - 0.05) landed.current = -1;
+    const age = landed.current < 0 ? 99 : now - landed.current;
+    const sq = 0.13 * Math.exp(-5 * age) * Math.cos(13 * age);
+    g.current.scale.set(1 + sq * 0.4, 1 - sq, 1 + sq * 0.4);
     // The CEO's pile grows in with the big one, so it can't be seen from the scene above.
-    const k = span(progress.current, from - 0.1, from + 0.3);
+    const k = span(p, from - 0.1, from + 0.3);
     ceo.current.scale.setScalar(Math.max(k, 1e-4));
     ceo.current.visible = k > 0.001;
   });
@@ -321,6 +415,8 @@ function BigPile({ total, compare, progress, from, to, beat, gradient }) {
       <group ref={g} position={[-3, by(beat) + 30, -4]} visible={false}>
         <Bricks positions={positions} color={C.bill} gradient={gradient} />
       </group>
+      <BillBurst count={420} seed={23} color={C.bill} progress={progress} trigger={to} origin={[-3, by(beat), -4]}
+        box={BIG_BURST.box} speed={BIG_BURST.speed} up={BIG_BURST.up} size={BIG_BURST.size} shake={0.45} gradient={gradient} />
       <group ref={ceo} position={[9, by(beat), 2]} visible={false}>
         <Bricks positions={small} color={C.bonus} gradient={gradient} />
       </group>
@@ -481,8 +577,9 @@ function flyThrough(u, pos, look) {
 
 function Rig({ progress }) {
   const { camera, size } = useThree();
-  const want = useMemo(() => ({ pos: new THREE.Vector3(), look: new THREE.Vector3(), cur: new THREE.Vector3() }), []);
-  useFrame((_, dt) => {
+  const want = useMemo(() => ({ pos: new THREE.Vector3(), look: new THREE.Vector3(), cur: new THREE.Vector3(), shake: new THREE.Vector3() }), []);
+  useFrame(({ clock }, dt) => {
+    camera.position.sub(want.shake); // undo last frame's shake before following
     const q = Math.max(0, Math.min(SHOTS.length - 1, progress.current));
     const k = Math.min(Math.floor(q), SHOTS.length - 2);
     if (k === 3) {
@@ -517,6 +614,11 @@ function Rig({ progress }) {
     const f = 1 - Math.exp(-dt * (w < 0.5 ? 8 : 4));
     camera.position.lerp(want.pos, f);
     want.cur.lerp(want.look, f);
+    // A short, fading shake after an impact.
+    const since = clock.getElapsedTime() - impact.at;
+    const amp = since < 0.5 ? impact.amp * (1 - since / 0.5) ** 2 : 0;
+    want.shake.set(Math.sin(since * 61) * amp, Math.sin(since * 47 + 1) * amp, 0);
+    camera.position.add(want.shake);
     camera.lookAt(want.cur);
   });
   return null;
@@ -563,7 +665,7 @@ function World({ progress, f }) {
         <Nurses count={f.staffing.nurses} cols={25} spacing={1.15} progress={progress} from={3.02} to={3.3} y={by(4)} gradient={gradient} />
       </Suspense>
       <Suspense fallback={null}>
-        <BigPile total={f.investment.total} compare={f.ceo.total} progress={progress} from={4.4} to={5.0} beat={5} gradient={gradient} />
+        <BigPile total={f.investment.total} compare={f.ceo.total} progress={progress} from={4.3} to={4.86} beat={5} gradient={gradient} />
       </Suspense>
       <ShowAfter progress={progress} at={4.5}>
         <Hospital position={[0, by(6), -4]} gradient={gradient} />
