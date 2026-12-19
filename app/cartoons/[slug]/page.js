@@ -16,8 +16,10 @@ export default async function CartoonPage({ params }) {
   if (!c) notFound();
   return (
     <article className="single card">
+      <h1 className="f-hand">
+        <span className="num f-slab">No. {c.number}</span>“{c.title}”
+      </h1>
       <Cartoon cartoon={c} />
-      <h1 className="f-hand">No. {c.number}: “{c.title}”</h1>
       <p className="describe">{c.alt}</p>
       <p className="f-hand back"><Link href="/">← all cartoons</Link></p>
     </article>

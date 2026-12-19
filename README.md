@@ -20,5 +20,5 @@ npm run dev
 
 ## Add a cartoon
 
-1. Add a file in `lib/cartoons/` that exports a function returning the inner markup of a 1080×1080 SVG (see `no1.js`).
-2. Register it in `lib/cartoons/index.js` with a number, slug, title, caption and alt text.
+1. Add a file in `lib/cartoons/` that exports a function returning the inner markup of an SVG (see `no1.js`).
+2. Register it in `lib/cartoons/index.js` with a number, slug, title, caption, alt text and viewBox.

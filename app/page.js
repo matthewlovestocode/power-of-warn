@@ -11,10 +11,11 @@ export default function Home() {
       <div className={cartoons.length > 1 ? 'grid' : 'single'}>
         {[...cartoons].reverse().map(c => (
           <article key={c.slug} className="card">
-            <Cartoon cartoon={c} />
             <h2 className="f-hand">
-              <Link href={`/cartoons/${c.slug}/`}>No. {c.number}: “{c.title}”</Link>
+              <span className="num f-slab">No. {c.number}</span>
+              <Link href={`/cartoons/${c.slug}/`}>“{c.title}”</Link>
             </h2>
+            <Cartoon cartoon={c} />
           </article>
         ))}
       </div>
