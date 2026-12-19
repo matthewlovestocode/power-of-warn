@@ -16,10 +16,9 @@ const Boss = () => (
 const START_NURSES = 12;
 const FORUM_BOOST = [30, 20, 10, 5];
 const MAX = { consult: 3, award: 5, scab: 6 };
-const scabRoom = s => Math.min(MAX.scab, s.cuts) - s.scabs; // scabs can only fill slots you emptied
 
 const fresh = () => ({
-  margin: 0, earned: 0, taps: 0, cuts: 0, scabs: 0, forums: 0, consultants: 0, awards: 0,
+  margin: 0, earned: 0, taps: 0, cuts: 0, scabs: 0, scabSlots: [], forums: 0, consultants: 0, awards: 0,
   morale: 100, lights: 0, codes: 0, lost: 0, codeT: 0, alert: null, phase: 'play', reason: null, gemSeen: false, sheet: null,
   toast: 'Tap the button to harvest margin.',
 });
@@ -84,13 +83,6 @@ function reducer(s, a) {
         if (START_NURSES - n.cuts === 1) return { ...n, phase: 'one' };
         if (n.cuts === 3 && !s.gemSeen) { n.sheet = 'gems'; n.gemSeen = true; }
       }
-      if (a.id === 'scab') {
-        if (scabRoom(s) <= 0) return s;
-        n.scabs += 1;
-        n.morale = Math.max(0, s.morale - 10);
-        n.toast = s.scabs === 0 ? 'A scab crosses the line. Triple the pay, and no idea where the crash cart is.' : 'Another scab flown in. Cheaper than staffing safely? Not even close.';
-        if (n.morale <= 0) return { ...n, phase: 'end', reason: 'walkout' };
-      }
       if (a.id === 'forum') {
         n.morale = Math.min(100, s.morale + (FORUM_BOOST[s.forums] ?? 2));
         n.forums += 1;
@@ -107,6 +99,22 @@ function reducer(s, a) {
         n.toast = 'Another trophy for the shelf. The nurses were not consulted.';
       }
       return n;
+    }
+    case 'hire': {
+      // Fly a scab into one specific empty slot.
+      if (s.phase !== 'play' || s.sheet) return s;
+      if (a.slot < START_NURSES - s.cuts || s.scabSlots.includes(a.slot)) return s;
+      const price = cost.scab(s);
+      if (s.scabs >= MAX.scab) return { ...s, toast: 'The agency has no more scabs to send.' };
+      if (s.margin < price) return { ...s, toast: `Flying in a scab costs ${money(price)}. Keep harvesting.` };
+      const n = { ...s, margin: s.margin - price, scabs: s.scabs + 1, scabSlots: [...s.scabSlots, a.slot], morale: Math.max(0, s.morale - 10),
+        toast: s.scabs === 0 ? 'A scab crosses the line. Triple the pay, and no idea where the crash cart is.' : 'Another scab flown in. Cheaper than staffing safely? Not even close.' };
+      return n.morale <= 0 ? { ...n, phase: 'end', reason: 'walkout' } : n;
+    }
+    case 'fire': {
+      if (s.phase !== 'play' || s.sheet || !s.scabSlots.includes(a.slot)) return s;
+      return { ...s, scabs: s.scabs - 1, scabSlots: s.scabSlots.filter(i => i !== a.slot), morale: Math.min(100, s.morale + 5),
+        toast: 'Scab sent home. The agency keeps its fee.' };
     }
     case 'gems': return { ...s, sheet: null, toast: a.buy ? 'Your bonus shares bought 500 imaginary Gems. Neither is real. Neither was the open forum.' : 'Wise. Back to the harvest.' };
     case 'collect': return { ...s, phase: 'end', reason: 'one' };
@@ -190,8 +198,6 @@ export default function MarginFarm() {
   const price = 10 + s.earned * 0.02, pct = (price / 10 - 1) * 100, cut = s.earned * 0.08;
   const upgrades = [
     { id: 'cut', name: 'Skill-mix optimisation', desc: 'Cut one RN. More margin every second.', tag: `${nurses} left` },
-    { id: 'scab', name: 'Fly in scab nurses', desc: 'Triple pay to cross the line. Drains margin every second.', tag: `×${s.scabs}`,
-      max: scabRoom(s) <= 0, maxLabel: s.scabs >= MAX.scab ? 'MAXED' : 'NO OPENINGS' },
     { id: 'forum', name: 'Stage an “Open Forum”', desc: 'One scripted nurse on video. Morale goes up. Probably.', tag: `×${s.forums}` },
     { id: 'consult', name: 'Hire consultants', desc: 'Doubles every tap. Their advice never changes.', tag: `${s.consultants}/${MAX.consult}`, max: s.consultants >= MAX.consult },
     { id: 'award', name: 'Awards season', desc: 'Chase a “Most Influential” trophy. Margin grows 50% faster.', tag: `${s.awards}/${MAX.award}`, max: s.awards >= MAX.award },
@@ -272,9 +278,22 @@ export default function MarginFarm() {
         </div>
       </div>
 
-      <div className="ward" aria-label={`${nurses} of ${START_NURSES} staff nurses on the floor${s.scabs ? `, plus ${s.scabs} scab nurses` : ''}`}>
-        {Array.from({ length: START_NURSES }, (_, i) => <NurseIcon key={i} gone={i >= nurses} scab={i >= nurses && i < nurses + s.scabs} />)}
+      <div className="ward" role="group" aria-label={`${nurses} of ${START_NURSES} staff nurses on the floor${s.scabs ? `, plus ${s.scabs} scab nurses` : ''}`}>
+        {Array.from({ length: START_NURSES }, (_, i) => {
+          if (i < nurses) return <span key={i} className="slot"><NurseIcon /></span>;
+          const scab = s.scabSlots.includes(i);
+          return (
+            <button key={i} className={`slot ${scab ? 'is-scab' : 'is-empty'}`}
+              aria-label={scab ? 'Send this scab nurse home' : `Empty slot: fly in a scab nurse for ${money(cost.scab(s))}`}
+              onClick={() => { if (!scab && s.margin >= cost.scab(s) && s.scabs < MAX.scab) play('buy'); dispatch({ type: scab ? 'fire' : 'hire', slot: i }); }}>
+              <NurseIcon gone scab={scab} />
+            </button>
+          );
+        })}
       </div>
+      {s.cuts > 0 && (
+        <p className="ward-hint">Tap an empty slot to fly in a scab ({money(cost.scab(s))}, triple pay). Tap a scab to send them home.</p>
+      )}
 
       <p className={`code ${s.alert ? s.alert.stage : 'quiet'}`} role="status">
         {s.alert
@@ -290,7 +309,7 @@ export default function MarginFarm() {
               style={{ '--p': u.max ? 0 : Math.min(1, s.margin / price) }}>
               <span className="u-name">{u.name} <em>{u.tag}</em></span>
               <span className="u-desc">{u.desc}</span>
-              <span className="u-cost">{u.max ? (u.maxLabel || 'MAXED') : money(price)}</span>
+              <span className="u-cost">{u.max ? 'MAXED' : money(price)}</span>
             </button>
           );
         })}

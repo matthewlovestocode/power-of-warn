@@ -37,8 +37,14 @@
 .bar i { display: block; height: 100%; border-radius: 999px; background: var(--s-aqua); transition: width .3s; }
 .bar i.low { background: #ff6b6b; }
 
-.ward { display: grid; grid-template-columns: repeat(12, 1fr); gap: 3px; margin: 12px 0 8px; }
-.nurse { width: 100%; height: auto; fill: var(--s-teal); stroke: var(--s-dark); stroke-width: 1.5; }
+.ward { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; margin: 12px 0 6px; }
+.slot { display: flex; align-items: center; justify-content: center; min-height: 46px; padding: 3px; border: 2px solid transparent; border-radius: 12px; background: none; }
+.slot .nurse { width: auto; height: 36px; }
+button.slot.is-empty { border: 2px dashed #8fb3ae; background: rgba(255,255,255,.7); }
+button.slot.is-scab { border-color: #b77a00; background: #fff3cf; }
+button.slot:active { transform: scale(.94); }
+.ward-hint { margin: 0 0 8px; font-size: 12px; font-weight: 500; line-height: 1.35; color: #37524f; }
+.nurse { fill: var(--s-teal); stroke: var(--s-dark); stroke-width: 1.5; }
 .nurse.gone { fill: none; stroke: #9fb5b2; stroke-dasharray: 2.5 2; }
 .nurse.gone text { fill: #9fb5b2; stroke: none; font-family: Helvetica, Arial, sans-serif; }
 .nurse.scab { fill: #f2b632; stroke: #7a5200; }
@@ -90,7 +96,8 @@
 /* The ending leaves the corporate look behind */
 .game.end { text-align: center; color: var(--ink); font-family: Georgia, 'Times New Roman', serif; }
 .end-kicker { font-size: 22px; margin: 4px 0 10px; }
-.ward-end { max-width: 420px; margin: 16px auto; }
+.ward-end { max-width: 420px; margin: 16px auto; grid-template-columns: repeat(12, 1fr); gap: 3px; }
+.ward-end .nurse { width: 100%; height: auto; }
 .tally { list-style: none; padding: 0; margin: 0 0 14px; font-size: 20px; line-height: 1.5; }
 .tally b { font-family: Helvetica, Arial, sans-serif; }
 .tally .grave { color: var(--red); }
@@ -103,7 +110,7 @@
 .cartoon.boss { position: fixed; z-index: -1; left: 50%; bottom: -3vh; width: auto; height: 104vh; max-width: none; transform: translateX(-50%) rotate(-5deg);
   opacity: .2; border: 0; box-shadow: none; pointer-events: none; }
 
-@media (min-width: 620px) { .shop { grid-template-columns: 1fr 1fr; } .tapbar { margin-left: 0; margin-right: 0; padding-left: 0; padding-right: 0; } .cartoon.boss { opacity: .24; } }
+@media (min-width: 620px) { .ward { grid-template-columns: repeat(12, 1fr); } .shop { grid-template-columns: 1fr 1fr; } .tapbar { margin-left: 0; margin-right: 0; padding-left: 0; padding-right: 0; } .cartoon.boss { opacity: .24; } }
 @media (prefers-reduced-motion: reduce) { .pop { animation: none; display: none; } .bar i { transition: none; } }
 
 /* Emergency lights behind the game: a rotating blue beacon while a code blue is called, a red one the moment a patient is lost.
