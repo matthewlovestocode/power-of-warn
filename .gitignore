@@ -6,3 +6,4 @@ drafts/
 *.log
 .env*
 .claude/
+*.blend1

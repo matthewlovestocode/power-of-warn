@@ -1,7 +1,7 @@
 'use client';
 // 3D backdrop for the "What would it buy?" story. Beats are stacked down the y axis, one every GAP units;
 // the camera follows scroll progress (a ref from Story, so scrolling never re-renders React).
-// Scale: one bundle = $100,000; one figure = one nurse-year. Nurses, bundles and the hospital are Blender models; other shapes are still simple.
+// Scale: one bundle = $100,000; one figure = one nurse-year. Nurses, bundles, the hospital and the skyline are Blender models; other shapes are still simple.
 import { Suspense, useLayoutEffect, useMemo, useRef } from 'react';
 import { Canvas, useFrame, useLoader, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
@@ -447,30 +447,29 @@ function Hospital({ position, scale = 1, gradient }) {
 // ---------- parallax layers ----------
 
 // Far skyline: follows the camera at 88% speed, so it drifts slowly behind everything.
+// The distant city, modelled in Blender (art/build_skyline.py -> public/models/skyline.glb): a near row with a
+// domed capitol, a gold lift bridge and a pyramid-topped tower, and a paler row behind that drifts more slowly.
+// Colours are baked in; the file carries no normals, so it is drawn flat-shaded.
 function Skyline({ gradient }) {
-  const ref = useRef();
+  const gltf = useLoader(GLTFLoader, '/models/skyline.glb');
+  const geo = useMemo(() => ({
+    near: gltf.scene.getObjectByName('Skyline_near').geometry,
+    far: gltf.scene.getObjectByName('Skyline_far').geometry,
+  }), [gltf]);
   const g = useRef();
-  const blocks = useMemo(() => {
-    const r = rng(9);
-    return Array.from({ length: 70 }, (_, i) => ({ x: -170 + i * 5 + r() * 2, w: 3 + r() * 4, h: 6 + r() * 26 }));
-  }, []);
-  useLayoutEffect(() => {
-    blocks.forEach((b, i) => {
-      dummy.position.set(b.x, b.h / 2 - 22, 0);
-      dummy.rotation.set(0, 0, 0);
-      dummy.scale.set(b.w, b.h, 3);
-      dummy.updateMatrix();
-      ref.current.setMatrixAt(i, dummy.matrix);
-    });
-    ref.current.instanceMatrix.needsUpdate = true;
-  }, [blocks]);
-  useFrame(({ camera }) => { g.current.position.set(camera.position.x * 0.9, camera.position.y * 0.88, -150); });
+  const back = useRef();
+  useFrame(({ camera }) => {
+    g.current.position.set(camera.position.x * 0.9, camera.position.y * 0.88, -150);
+    back.current.position.set(camera.position.x * 0.05, -24, -40);   // slower than the near row
+  });
   return (
     <group ref={g}>
-      <instancedMesh ref={ref} args={[null, null, blocks.length]}>
-        <boxGeometry args={[1, 1, 1]} />
-        <meshToonMaterial color={C.skyline} gradientMap={gradient} />
-      </instancedMesh>
+      <mesh geometry={geo.near} position={[0, -22, 0]} scale={0.8}>
+        <meshToonMaterial color="#ffffff" vertexColors flatShading gradientMap={gradient} />
+      </mesh>
+      <mesh ref={back} geometry={geo.far} scale={[1.1, 0.85, 1]}>
+        <meshToonMaterial color="#ffffff" vertexColors flatShading gradientMap={gradient} />
+      </mesh>
     </group>
   );
 }
@@ -643,7 +642,9 @@ function World({ progress, f }) {
       <ambientLight intensity={0.9} />
       <directionalLight position={[8, 20, 12]} intensity={1.6} />
       <Rig progress={progress} />
-      <Skyline gradient={gradient} />
+      <Suspense fallback={null}>
+        <Skyline gradient={gradient} />
+      </Suspense>
       <Clouds gradient={gradient} />
       <FloatingBills />
 
