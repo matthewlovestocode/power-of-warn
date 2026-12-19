@@ -1,0 +1,32 @@
+/* "What would it buy?" scroll story. The 3D canvas sits fixed behind the text. */
+.masthead, footer { position: relative; z-index: 2; }
+.wib { position: relative; }
+.wib-canvas { position: fixed; inset: 0; z-index: 0; pointer-events: none;
+  background: linear-gradient(180deg, #dff6f2 0%, #f2fbfa 55%, #e6f3f1 100%); }
+.wib .beat { position: relative; z-index: 1; min-height: 130vh; display: flex; align-items: center; padding: 8vh 0; }
+.wib .beat-intro { min-height: 100vh; }
+.wib .card { max-width: 430px; background: rgba(255, 255, 255, .93); border: 2px solid var(--s-mint); border-radius: 18px;
+  padding: 22px 24px; box-shadow: 0 10px 30px rgba(4, 80, 74, .14); backdrop-filter: blur(4px); }
+.wib .card p { margin: 0 0 12px; font-size: 16.5px; }
+.wib .card p:last-child { margin-bottom: 0; }
+.wib .kicker { font-size: 13px !important; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--s-teal); }
+.wib h1 { font-weight: 800; font-size: clamp(30px, 6vw, 44px); line-height: 1.05; letter-spacing: -.02em; color: var(--s-dark); margin: 0 0 14px; }
+.wib h2 { font-weight: 800; font-size: clamp(24px, 5vw, 32px); line-height: 1.1; color: var(--s-dark); margin: 0 0 12px; }
+.wib .big { font-weight: 800; font-size: clamp(32px, 7vw, 50px) !important; line-height: 1.05; letter-spacing: -.02em; color: var(--s-dark); }
+.wib .hint { color: var(--s-teal); font-weight: 700; }
+.wib .fine { font-size: 13px !important; color: #4a6764; }
+.wib .src { display: inline-block; font-size: 13px; font-weight: 700; margin-top: 4px; }
+.wib .links { list-style: none; padding: 0; margin: 14px 0 0; font-weight: 700; }
+.wib .links li { margin: 8px 0; }
+
+/* Static fallback: no canvas, plain background, one dot per nurse. */
+.wib-static .beat { min-height: auto; padding: 20px 0; }
+.wib-static .card { max-width: none; }
+.dots { display: flex; flex-wrap: wrap; gap: 3px; margin: 6px 0 14px; }
+.dots i { width: 8px; height: 8px; border-radius: 50%; background: var(--s-teal); }
+
+@media (max-width: 700px) {
+  .wib .beat { min-height: 115vh; }
+  .wib .card { max-width: none; padding: 18px; }
+  .wib .card p { font-size: 15.5px; }
+}

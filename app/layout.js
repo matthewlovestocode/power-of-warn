@@ -29,6 +29,7 @@ export default function RootLayout({ children }) {
             <Link href="/">Cartoons</Link>
             <Link href="/margin-farm/">Play: Margin Farm</Link>
             <Link href="/the-numbers/">The Numbers</Link>
+            <Link href="/what-it-buys/">What Would It Buy?</Link>
           </nav>
         </header>
         <main>{children}</main>

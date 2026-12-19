@@ -1,0 +1,26 @@
+{
+  "wage": {
+    "occupation": "Registered Nurses (29-1141)",
+    "area": "Sacramento-Roseville-Folsom, CA",
+    "areaCode": "0040900",
+    "reference": "May 2025",
+    "employment": 23590,
+    "meanHourly": 78.94,
+    "meanAnnual": 164200,
+    "medianAnnual": 171460,
+    "seriesId": "OEUM004090000000029114104",
+    "source": "U.S. Bureau of Labor Statistics, Occupational Employment and Wage Statistics (OEWS), May 2025",
+    "url": "https://data.bls.gov/oes/#/area/0040900/2025",
+    "retrieved": "2026-12-19"
+  },
+  "benefits": {
+    "group": "Private industry, hospitals industry, registered nurse occupations",
+    "reference": "September 2026",
+    "totalCompPerHour": 81.43,
+    "wagesPerHour": 52.88,
+    "wagesShareOfComp": 0.649,
+    "source": "U.S. Bureau of Labor Statistics, Employer Costs for Employee Compensation (ECEC), Table 4, September 2026",
+    "url": "https://www.bls.gov/news.release/ecec.t04.htm",
+    "retrieved": "2026-12-19"
+  }
+}
