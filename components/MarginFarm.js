@@ -15,7 +15,8 @@ const Boss = ({ ego = 0 }) => (
 
 // All numbers are deliberately silly and fictional.
 const START_NURSES = 12;
-const SAVE_KEY = 'mf-save';
+const SAVE_KEY = 'mf-save', AUTO_KEY = 'mf-auto';
+const validSave = st => st && typeof st.margin === 'number' && Array.isArray(st.scabSlots) && Array.isArray(st.glory);
 const FORUM_BOOST = [30, 20, 10, 5];
 const MAX = { consult: 3, award: 5, scab: 6 };
 
@@ -182,7 +183,7 @@ function reducer(s, a) {
     case 'close': return { ...s, sheet: null };
     case 'note': return { ...s, toast: a.toast };
     // A saved game is merged over a fresh one, so saves from older versions of the game still load.
-    case 'load': return { ...fresh(), ...a.state, toast: 'Saved game loaded. Back to the harvest.' };
+    case 'load': return { ...fresh(), ...a.state, toast: a.toast || 'Saved game loaded. Back to the harvest.' };
     case 'pr': {
       if (s.phase !== 'play' || s.sheet || !s.strike) return s;
       const price = cost.pr(s);
@@ -277,13 +278,36 @@ export default function MarginFarm() {
   const loadGame = () => {
     try {
       const saved = JSON.parse(localStorage.getItem(SAVE_KEY))?.state;
-      if (!saved || typeof saved.margin !== 'number' || !Array.isArray(saved.scabSlots) || !Array.isArray(saved.glory)) throw new Error('bad save');
+      if (!validSave(saved)) throw new Error('bad save');
       dispatch({ type: 'load', state: saved });
     } catch { dispatch({ type: 'note', toast: 'No saved game could be loaded.' }); }
   };
+  // Auto-save: every few seconds, and whenever the page is hidden or closed, into its own slot so it never
+  // overwrites a manual save. A run in progress is picked up again on the next visit.
+  const latest = useRef(s);
+  latest.current = s;
+  useEffect(() => {
+    try {
+      const auto = JSON.parse(localStorage.getItem(AUTO_KEY))?.state;
+      if (validSave(auto) && auto.phase !== 'end' && (auto.earned > 0 || auto.cuts > 0)) dispatch({ type: 'load', state: auto, toast: 'Picked up where you left off.' });
+    } catch { /* no usable auto-save: start fresh */ }
+    const write = () => {
+      try {
+        const st = latest.current;
+        if (st.phase === 'end') localStorage.removeItem(AUTO_KEY);
+        else localStorage.setItem(AUTO_KEY, JSON.stringify({ v: 1, state: st }));
+      } catch { /* storage blocked: play without auto-save */ }
+    };
+    const t = setInterval(write, 4000);
+    const onHide = () => { if (document.visibilityState === 'hidden') write(); };
+    document.addEventListener('visibilitychange', onHide);
+    window.addEventListener('pagehide', write);
+    return () => { clearInterval(t); document.removeEventListener('visibilitychange', onHide); window.removeEventListener('pagehide', write); };
+  }, []);
   const restart = () => {
     if (!confirmReset) { setConfirmReset(true); setTimeout(() => setConfirmReset(false), 3000); return; }
     setConfirmReset(false);
+    try { localStorage.removeItem(AUTO_KEY); } catch { /* ignore */ }
     dispatch({ type: 'reset' });
   };
   const [tab, setTab] = useState('ops');
@@ -367,6 +391,7 @@ export default function MarginFarm() {
         </button>
       </h1>
       <p className="game-pitch">You are the CEO. The hospital is your farm. Harvest the margin.</p>
+      <p className="autosave">Your game saves automatically on this device.</p>
       <div className="savebar" role="group" aria-label="Game">
         <button onClick={saveGame}>Save</button>
         <button onClick={loadGame} disabled={!hasSave}>Load</button>
