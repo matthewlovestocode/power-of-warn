@@ -15,6 +15,10 @@ const Boss = ({ ego = 0 }) => (
 
 // All numbers are deliberately silly and fictional.
 const START_NURSES = 12;
+// The hospital opens one nurse short: an unfilled vacancy, so the scab market is usable from the first second.
+// The vacancy itself earns nothing and harms no one; only the cuts the player makes do.
+const VACANT = 1;
+const made = s => Math.max(0, s.cuts - VACANT);
 const SAVE_KEY = 'mf-save', AUTO_KEY = 'mf-auto';
 const validSave = st => st && typeof st.margin === 'number' && Array.isArray(st.scabSlots) && Array.isArray(st.glory);
 const FORUM_BOOST = [30, 20, 10, 5];
@@ -75,16 +79,16 @@ function market(s, n, a) {
 }
 
 const fresh = () => ({
-  margin: 0, earned: 0, taps: 0, cuts: 0, scabs: 0, scabSlots: [], glory: [], vanity: 0, forums: 0, consultants: 0, awards: 0,
+  margin: 0, earned: 0, taps: 0, cuts: VACANT, scabs: 0, scabSlots: [], glory: [], vanity: 0, forums: 0, consultants: 0, awards: 0,
   scabPrice: 60, scabHist: [60], heat: 1, mktT: 0, newsT: 0, news: 'Market open. Rival hospitals are circling.', newsUp: null,
   morale: 100, notice: null, strike: null, strikes: 0, rehired: 0, lights: 0, codes: 0, lost: 0, codeT: 0, alert: null, phase: 'play', reason: null, gemSeen: false, sheet: null,
-  toast: 'Tap the button to harvest margin.',
+  toast: 'You inherit a hospital one nurse short. Tap to harvest margin.',
 });
 
 const cost = {
   pr: s => 100 * 2 ** s.strike.pr,
   settle: s => Math.round(s.margin * 0.3),
-  cut: s => Math.round(15 * 1.45 ** s.cuts),
+  cut: s => Math.round(15 * 1.45 ** made(s)),
   forum: s => Math.round(40 * 1.8 ** s.forums),
   scab: s => Math.round(s.scabPrice),
   consult: s => 80 * 3 ** s.consultants,
@@ -94,7 +98,7 @@ const ego = s => s.glory.length;
 const tapValue = s => 2 ** s.consultants + ego(s);
 // Each scab is paid triple, so each one drains the margin the cuts were meant to produce.
 // On strike the hospital diverts patients and cancels procedures, so the margin bleeds instead.
-const perSec = s => (s.strike ? -(START_NURSES - s.cuts) : s.cuts * 2 * 1.5 ** s.awards * (1 + 0.1 * ego(s))) - s.scabs * 1.5;
+const perSec = s => (s.strike ? -(START_NURSES - s.cuts) : made(s) * 2 * 1.5 ** s.awards * (1 + 0.1 * ego(s))) - s.scabs * 1.5;
 
 // Strikes. Low morale brings a 10-day notice (one second a day); ignore it, or hit zero, and the nurses walk.
 // On the line, public support grows every day. At 100% the nurses win. The boss can settle, or spend to spin it.
@@ -127,7 +131,7 @@ function reducer(s, a) {
     case 'tick': {
       if (s.phase !== 'play' || s.sheet) return s;
       const gain = perSec(s) * a.dt;
-      const n = { ...s, margin: Math.max(0, s.margin + gain), earned: s.earned + Math.max(0, gain), lights: s.lights + (s.strike ? 0 : s.cuts * 0.4 * a.dt) };
+      const n = { ...s, margin: Math.max(0, s.margin + gain), earned: s.earned + Math.max(0, gain), lights: s.lights + (s.strike ? 0 : made(s) * 0.4 * a.dt) };
       market(s, n, a);
       if (s.strike) {
         const support = Math.min(100, s.strike.support + supportRate(s) * a.dt);
@@ -148,9 +152,9 @@ function reducer(s, a) {
           if (!s.alert.saved) n.lost = s.lost + 1;
         } else n.alert = null;
       }
-      if (s.cuts > 0) {
+      if (made(s) > 0) {
         n.codeT = s.codeT + a.dt;
-        if (!s.alert && n.codeT >= Math.max(5, 15 - s.cuts)) {
+        if (!s.alert && n.codeT >= Math.max(5, 15 - made(s))) {
           n.codeT = 0;
           n.codes = s.codes + 1;
           n.alert = { id: n.codes, room: 200 + Math.floor(a.r2 * 300), saved: a.r1 < (START_NURSES - s.cuts + s.scabs * 0.5) / START_NURSES, stage: 'call', t: 3 };
@@ -325,7 +329,7 @@ export default function MarginFarm() {
   useEffect(() => {
     try {
       const auto = JSON.parse(localStorage.getItem(AUTO_KEY))?.state;
-      if (validSave(auto) && auto.phase !== 'end' && (auto.earned > 0 || auto.cuts > 0)) dispatch({ type: 'load', state: auto, toast: 'Picked up where you left off.' });
+      if (validSave(auto) && auto.phase !== 'end' && auto.earned > 0) dispatch({ type: 'load', state: auto, toast: 'Picked up where you left off.' });
     } catch { /* no usable auto-save: start fresh */ }
     const write = () => {
       try {
@@ -394,7 +398,7 @@ export default function MarginFarm() {
         </div>
         <ul className="tally f-hand">
           <li><b>{money(s.earned)}</b> margin harvested</li>
-          <li><b>{s.cuts}</b> nurses cut</li>
+          <li><b>{made(s) + s.rehired}</b> nurses cut</li>
           <li><b>{Math.floor(s.lights).toLocaleString('en-US')}</b> call lights left unanswered</li>
           {s.codes > 0 && <li className="grave"><b>{s.lost}</b> of {s.codes} code blues with no one free to respond</li>}
           {s.scabs > 0 && <li><b>{s.scabs}</b> scab nurses flown in at triple pay</li>}
@@ -509,7 +513,7 @@ export default function MarginFarm() {
         <div className="mkt-actions">
           <button className="mkt-buy" disabled={openSlot < 0 || s.scabs >= MAX.scab || s.margin < scabCost}
             onClick={() => { play('buy'); dispatch({ type: 'hire', slot: openSlot }); }}>
-            {openSlot < 0 ? 'No empty slots yet' : s.scabs >= MAX.scab ? 'Agency sold out' : <>Fly one in · {money(scabCost)}</>}
+            {openSlot < 0 ? 'No empty slots' : s.scabs >= MAX.scab ? 'Agency sold out' : <>Fly one in · {money(scabCost)}</>}
           </button>
           <span className="mkt-own">On your floor <b>{s.scabs}/{MAX.scab}</b></span>
         </div>
@@ -520,7 +524,7 @@ export default function MarginFarm() {
         {s.alert
           ? <><b>CODE BLUE · Room {s.alert.room}</b> {s.alert.stage === 'call' ? 'Paging any available nurse…' : s.alert.saved ? 'A team got there in time.' : 'No one was free to respond. Patient lost.'}</>
           : s.strike ? <>Patients diverted. Elective procedures cancelled. The margin is bleeding.</>
-          : s.cuts ? <>Call lights waiting: {Math.floor(s.lights)}</> : <>Fully staffed. Every call light answered.</>}
+          : made(s) ? <>Call lights waiting: {Math.floor(s.lights)}</> : s.cuts ? <>One vacancy unfilled. Every call light still answered, for now.</> : <>Fully staffed. Every call light answered.</>}
       </p>
 
       <div className="tabs" role="tablist">
